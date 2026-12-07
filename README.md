@@ -29,7 +29,7 @@ Quality checks cover missing and blank text, repeated sentences and conflicting 
 ## Evaluation
 | Sample | Sentences | Agreement with labels | False alarms | Misses |
 |---|---|---|---|---|
-| Development set (balanced) | 10 | 8 | 1 | 1 |
+| Development set (balanced) | 10 | 9 | 1 | 0 |
 
 A sample this small shows behaviour, not performance. Seriousness has no reference labels in the dataset and is reviewed manually.
 
