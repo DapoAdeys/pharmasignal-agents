@@ -1,0 +1,5 @@
+﻿pandas
+jupyter
+langchain
+python-dotenv
+pytest
