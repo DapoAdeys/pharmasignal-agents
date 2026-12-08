@@ -1,0 +1,4 @@
+import os
+from dotenv import find_dotenv, load_dotenv
+load_dotenv(find_dotenv())
+MODEL = os.getenv("MODEL", "gpt-6-luna")

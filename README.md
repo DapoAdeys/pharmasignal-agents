@@ -33,6 +33,8 @@ Quality checks cover missing and blank text, repeated sentences and conflicting 
 
 A sample this small shows behaviour, not performance. Seriousness has no reference labels in the dataset and is reviewed manually.
 
+| organ_systems | Body systems affected, inferred by the model from a fixed list |
+
 ## Setup
 ```bash
 python -m venv .venv
