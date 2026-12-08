@@ -30,10 +30,9 @@ Quality checks cover missing and blank text, repeated sentences and conflicting 
 | Sample | Sentences | Agreement with labels | False alarms | Misses |
 |---|---|---|---|---|
 | Development set (balanced) | 10 | 9 | 1 | 0 |
+| Evaluation set (balanced, unseen) | 100 | 88 | 12 | 0 |
 
-A sample this small shows behaviour, not performance. Seriousness has no reference labels in the dataset and is reviewed manually.
-
-| organ_systems | Body systems affected, inferred by the model from a fixed list |
+The reader caught all 50 adverse events and raised 12 false alarms. For safety screening, a miss costs more than a false alarm, so flagged cases are meant for human review. Seriousness and organ systems were not scored.
 
 ## Setup
 ```bash

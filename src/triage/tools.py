@@ -7,7 +7,7 @@ from typing import Literal
 from langchain.tools import tool
 from triage.chains.reader import OrganSystem
 
-RESULTS_FILE = Path(__file__).resolve().parents[2] / "outputs" / "eval_results.csv"
+RESULTS_FILE = Path(__file__).resolve().parents[2] / "outputs" / "eval_results_100.csv"
 REVIEWS_FILE = RESULTS_FILE.with_name("reviews.db")
 LIST_COLUMNS = ["drug_names", "harmful_effects", "organ_systems"]
 CASE_COLUMNS = ["drug_names", "harmful_effects", "seriousness", "organ_systems", "evidence_quote"]
