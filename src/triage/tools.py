@@ -16,11 +16,21 @@ eval_results = pd.read_csv(RESULTS_FILE, index_col="id", converters={column: ast
 
 @tool
 def get_sentence(sentence_id: int) -> dict:
-    """Return the id and text of one medical case report sentence."""
+    """Return the full record of one case: the sentence, what the reader found
+    (adverse event, drugs, effects, seriousness, evidence quote, organ systems)."""
     if sentence_id not in eval_results.index:
         return {"id": sentence_id, "error": "No sentence found."}
-    return {"id": sentence_id, "text": eval_results.loc[sentence_id, "text"]}
-
+    case = eval_results.loc[sentence_id]
+    return {
+        "id": sentence_id,
+        "text": case["text"],
+        "is_adverse_event": bool(case["is_adverse_event"]),
+        "drug_names": case["drug_names"],
+        "harmful_effects": case["harmful_effects"],
+        "seriousness": case["seriousness"],
+        "evidence_quote": case["evidence_quote"],
+        "organ_systems": case["organ_systems"],
+    }
 
 @tool
 def search_drug_effects(drug_name: str = "", effect: str = "") -> list[dict] | str:
