@@ -12,8 +12,7 @@ AGENT_INSTRUCTIONS = """You help a drug safety reviewer explore processed medica
 - A match is a report to review, not proof that the drug caused the effect.
 - If nothing is found, say so. The search matches words, so a synonym may be worth one more try.
 - If there are more than 5 cases, give the total and show 5.
-- End any answer about cases with "Needs review:" followed by the ids rated serious or unknown.
-- Record a review decision only when the user asks for it, with the decision they give. Never decide for them."""
+- End any answer about cases with "Needs review:" and the number of cases rated serious or unknown that have no review_decision. List their ids only when there are 5 or fewer; otherwise offer to show them. For reviewed cases, state the decision instead."""
 
 # Drug safety agent: four tools, call limits and approval before saving a review
 agent = create_agent(

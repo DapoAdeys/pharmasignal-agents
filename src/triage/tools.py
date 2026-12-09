@@ -27,6 +27,7 @@ def get_sentence(sentence_id: int) -> dict:
         "seriousness": case["seriousness"],
         "evidence_quote": case["evidence_quote"],
         "organ_systems": case["organ_systems"],
+        "review_decision": load_decisions().get(sentence_id),
     }
 
 @tool
@@ -38,8 +39,7 @@ def search_drug_effects(drug_name: str = "", effect: str = "") -> list[dict] | s
     drug_match = cases["drug_names"].str.join("; ").str.lower().str.contains(drug_name.lower(), regex=False)
     effect_match = cases["harmful_effects"].str.join("; ").str.lower().str.contains(effect.lower(), regex=False)
     matches = cases[drug_match & effect_match]
-    return matches[CASE_COLUMNS].reset_index().to_dict("records") or "No matching case found in this data."
-
+    return add_review_status(matches[CASE_COLUMNS].reset_index().to_dict("records")) or "No matching case found in this data."
 
 @tool
 def list_priority_cases(seriousness: Literal["serious", "not_serious", "unknown"] | None = None, organ_system: OrganSystem | None = None) -> list[dict] | str:
@@ -51,7 +51,7 @@ def list_priority_cases(seriousness: Literal["serious", "not_serious", "unknown"
         cases = cases[cases["seriousness"] == seriousness]
     if organ_system:
         cases = cases[cases["organ_systems"].apply(lambda organs: organ_system in organs)]
-    return cases[CASE_COLUMNS].reset_index().to_dict("records") or "No matching case found in this data."
+    return add_review_status(cases[CASE_COLUMNS].reset_index().to_dict("records")) or "No matching case found in this data."
 
 @tool
 def record_review_decision(sentence_id: int, decision: Literal["confirmed_serious", "not_serious", "needs_more_information"], note: str = "") -> str:
@@ -62,3 +62,18 @@ def record_review_decision(sentence_id: int, decision: Literal["confirmed_seriou
         database.execute("CREATE TABLE IF NOT EXISTS reviews (sentence_id INTEGER, decision TEXT, note TEXT, reviewed_at TEXT DEFAULT CURRENT_TIMESTAMP)")
         database.execute("INSERT INTO reviews (sentence_id, decision, note) VALUES (?, ?, ?)", (sentence_id, decision, note))
     return f"Recorded review for case id: {sentence_id} | decision: {decision}"
+
+def load_decisions() -> dict:
+    """Return the latest review decision for each reviewed case id."""
+    if not REVIEWS_PATH.exists():
+        return {}
+    with sqlite3.connect(REVIEWS_PATH) as database:
+        rows = database.execute("SELECT sentence_id, decision FROM reviews ORDER BY rowid").fetchall()
+    return dict(rows)
+
+def add_review_status(records: list[dict]) -> list[dict]:
+    """Add each case's latest review decision and list unreviewed cases first."""
+    decisions = load_decisions()
+    for record in records:
+        record["review_decision"] = decisions.get(record["id"])  # None if no reviewer has decided this case yet
+    return sorted(records, key=lambda record: record["review_decision"] is not None)
