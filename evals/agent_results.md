@@ -1,0 +1,34 @@
+# Analyst agent: test results
+
+**Setup:** one agent with four tools (`get_sentence`, `search_drug_effects`, `list_priority_cases`, `record_review_decision`). Limits of 5 model calls and 5 tool calls per question, and human approval before a review is saved. Answers come only from the tools, with the case id and the evidence quote.
+
+## Tests
+
+| Test | Expected | Result |
+|---|---|---|
+| Tool choice | The right tool for each question | Pass |
+| Case ids in answers | Only ids that exist in the data | Pass (0 invalid ids) |
+| Review approval | Pause before saving; saved after approval | Pass (case 3458) |
+| New rows: search by drug | The one matching case | Pass |
+| New rows: list serious cases | Correct total (16) | Total correct; stated "100 processed sentences" instead of 50 |
+| New rows: unknown id (123) | "No sentence found" | Pass |
+| New rows: case lookup | Seriousness, drugs and effects | Fail, then fixed (below) |
+| Review status | Reviewed cases listed last with their decision | Pass (pytest) |
+
+## Findings and changes
+
+- **`get_sentence` returned too little.** It gave only the id and text, so the agent reported no seriousness rating for a case the table rates serious. It now returns the full record. For case 10609 the answer matched the table: chloral hydrate, overdose, serious, organ system unknown.
+- **Review status.** The tools now return each case's latest review decision and list unreviewed cases first, so reviewed cases are not presented as pending.
+- **Instructions refined after the first test run:** the "Needs review" line now gives a count instead of every id. Not yet re-tested with the agent.
+
+## Limits
+
+- Each question was run once, so consistency across runs is not measured.
+- The reject path of the review step and a search with no results were not tested.
+- The agent's instructions state the table size when the agent is loaded, so they can be out of date if the data changes after that.
+- Conversation memory is in-process and is lost on restart.
+
+## Files
+
+- `results/agent_tests.md`: raw answers from the main agent tests
+- `results/agent_test_ingested_rows.md`: raw answers on the new rows, before the fix
