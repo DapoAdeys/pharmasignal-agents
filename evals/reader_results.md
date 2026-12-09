@@ -1,6 +1,6 @@
 # Reader evaluation
 
-No dataset sentences are stored here. Raw results stay in the ignored outputs folder.
+The 100 rows are two batches of 50 with different seeds
 
 | Set | Sentences | Agree | False alarms | Misses |
 |---|---|---|---|---|
