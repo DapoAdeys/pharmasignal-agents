@@ -51,6 +51,30 @@ Checked on a set of reviewer questions: each called the expected tool, every cit
 
 Limits: the agent can only be as accurate as the reader's results, so a false alarm is repeated as a finding. Its ranking of "urgent" cases is the model's own reading. Results cover only the processed sentences.
 
+## Results
+
+The reader was checked against the dataset's labels on balanced samples of sentences it had not seen during development.
+
+| Stage | Sentences | Agree | False alarms | Missed events |
+|---|---|---|---|---|
+| Dev set | 10 | 9 | 1 | 0 |
+| Evaluation (two batches of 50) | 100 | 88 | 12 | 0 |
+| New-data ingestion | 50 | 44 | 5 | 1 |
+| **Combined** | **150** | **132 (88%)** | **17** | **1** |
+
+A **missed event** (a real adverse event the reader did not flag) is the costly error. Overall: 1 miss in 75 events, 17 false alarms in 75 non-events. The dataset labels general-risk statements inconsistently, so the prompt was not tuned on the evaluation data. Seriousness and organ systems are not scored against reference labels.
+
+The analyst agent was tested on tool choice, id validity, the approval pause before saving a review, and questions about newly ingested rows. One real finding (`get_sentence` returned too little) was fixed and re-tested.
+
+The review workflow (LangGraph) sends unreviewed serious or unknown adverse events to a human reviewer, pauses until a decision is given, and records it. It was tested on the routing rule, on four real cases, and on a pause-and-record run.
+
+**Details**
+- [Reader evaluation](evals/reader_results.md): method, samples, pass marks, results and limits of the adverse-event reader
+- [Agent tests](evals/agent_results.md): tool choice, id validity, review approval, questions on new rows, and the `get_sentence` fix
+- [Review workflow tests](evals/workflow_results.md): routing rule, end-to-end runs, pause and recorded decision
+- [Seriousness rules](docs/seriousness_rules.md): what "serious" means for the reader, based on FDA categories
+- [Raw results](evals/results/): the saved answers behind the numbers
+
 ## Setup
 ```bash
 python -m venv .venv
