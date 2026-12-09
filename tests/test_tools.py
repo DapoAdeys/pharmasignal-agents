@@ -12,10 +12,10 @@ def test_search_finds_case_ignoring_capitals():
 def test_serious_cases_count():
     assert len(tools.list_priority_cases.invoke({"seriousness": "serious"})) == 29
 def test_review_refuses_unknown_id(tmp_path, monkeypatch):
-    monkeypatch.setattr(tools, "REVIEWS_FILE", tmp_path / "reviews.db")
+    monkeypatch.setattr(tools, "REVIEWS_PATH", tmp_path / "reviews.db")
     answer = tools.record_review_decision.invoke({"sentence_id": -1, "decision": "not_serious"})
     assert "No case found" in answer
-    assert not tools.REVIEWS_FILE.exists()
+    assert not tools.REVIEWS_PATH.exists()
 
 def test_get_sentence_returns_text():
     assert "methotrexate" in tools.get_sentence.invoke({"sentence_id": 3458})["text"]
@@ -25,7 +25,7 @@ def test_search_without_filters_is_refused():
     assert "Give a drug name" in tools.search_drug_effects.invoke({})
 
 def test_review_is_saved(tmp_path, monkeypatch):
-    monkeypatch.setattr(tools, "REVIEWS_FILE", tmp_path / "reviews.db")
+    monkeypatch.setattr(tools, "REVIEWS_PATH", tmp_path / "reviews.db")
     tools.record_review_decision.invoke({"sentence_id": 3458, "decision": "confirmed_serious"})
-    rows = tools.sqlite3.connect(tools.REVIEWS_FILE).execute("SELECT sentence_id FROM reviews").fetchall()
+    rows = tools.sqlite3.connect(tools.REVIEWS_PATH).execute("SELECT sentence_id FROM reviews").fetchall()
     assert rows == [(3458,)]    

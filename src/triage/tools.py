@@ -1,18 +1,15 @@
 import ast
 import pandas as pd
 import sqlite3
-
-from pathlib import Path
 from typing import Literal
 from langchain.tools import tool
 from triage.chains.reader import OrganSystem
+from triage.config import RESULTS_PATH, REVIEWS_PATH
 
-RESULTS_FILE = Path(__file__).resolve().parents[2] / "outputs" / "eval_results_100.csv"
-REVIEWS_FILE = RESULTS_FILE.with_name("reviews.db")
 LIST_COLUMNS = ["drug_names", "harmful_effects", "organ_systems"]
 CASE_COLUMNS = ["drug_names", "harmful_effects", "seriousness", "organ_systems", "evidence_quote"]
 
-eval_results = pd.read_csv(RESULTS_FILE, index_col="id", converters={column: ast.literal_eval for column in LIST_COLUMNS})
+eval_results = pd.read_csv(RESULTS_PATH, index_col="id", converters={column: ast.literal_eval for column in LIST_COLUMNS})
 
 @tool
 def get_sentence(sentence_id: int) -> dict:
@@ -61,7 +58,7 @@ def record_review_decision(sentence_id: int, decision: Literal["confirmed_seriou
     """Save a reviewer's decision on one case. Use only when the user asks to record it."""
     if sentence_id not in eval_results.index:
         return f"No case found with id: {sentence_id}."
-    with sqlite3.connect(REVIEWS_FILE) as database:
+    with sqlite3.connect(REVIEWS_PATH) as database:
         database.execute("CREATE TABLE IF NOT EXISTS reviews (sentence_id INTEGER, decision TEXT, note TEXT, reviewed_at TEXT DEFAULT CURRENT_TIMESTAMP)")
         database.execute("INSERT INTO reviews (sentence_id, decision, note) VALUES (?, ?, ?)", (sentence_id, decision, note))
     return f"Recorded review for case id: {sentence_id} | decision: {decision}"
