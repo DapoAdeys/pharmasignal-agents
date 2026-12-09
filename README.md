@@ -34,6 +34,23 @@ Quality checks cover missing and blank text, repeated sentences and conflicting 
 
 The reader caught all 50 adverse events and raised 12 false alarms. For safety screening, a miss costs more than a false alarm, so flagged cases are meant for human review. Seriousness and organ systems were not scored.
 
+## Agent
+
+An analyst agent answers a reviewer's questions about the processed cases. It reads the reader's saved results through four tools, so answers come from stored data, not model memory.
+
+| Tool | Job |
+|---|---|
+| `get_sentence` | Show the source sentence for a case id |
+| `search_drug_effects` | Find cases by drug, effect, or both |
+| `list_priority_cases` | List cases by seriousness, organ system, or both |
+| `record_review_decision` | Save a human reviewer's decision |
+
+Guardrails: limits on model and tool calls per question, and human approval before any review decision is saved.
+
+Checked on a set of reviewer questions: each called the expected tool, every cited case id exists in the data, and a save request paused until approved. Each question was run once, and rejecting a save was not tested.
+
+Limits: the agent can only be as accurate as the reader's results, so a false alarm is repeated as a finding. Its ranking of "urgent" cases is the model's own reading. Results cover only the processed sentences.
+
 ## Setup
 ```bash
 python -m venv .venv
