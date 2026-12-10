@@ -42,8 +42,8 @@ def search_drug_effects(drug_name: str = "", effect: str = "") -> list[dict] | s
     return add_review_status(matches[CASE_COLUMNS].reset_index().to_dict("records")) or "No matching case found in this data."
 
 @tool
-def list_priority_cases(seriousness: Literal["serious", "not_serious", "unknown"] | None = None, organ_system: OrganSystem | None = None) -> list[dict] | str:
-    """List reported cases by seriousness, affected organ system, or both."""
+def list_priority_cases(seriousness: Literal["serious", "not_serious", "unknown"] | None = None, organ_system: OrganSystem | None = None, limit: int | None = 10) -> list[dict] | str:
+    """List reported cases by seriousness, affected organ system, or both. Use `limit` to get only the first cases (unreviewed first); a final note then gives the total and the unreviewed count."""
     if not (seriousness or organ_system):
         return "Give a seriousness level, an organ system, or both."
     cases = eval_results[eval_results["is_adverse_event"]]
@@ -51,7 +51,14 @@ def list_priority_cases(seriousness: Literal["serious", "not_serious", "unknown"
         cases = cases[cases["seriousness"] == seriousness]
     if organ_system:
         cases = cases[cases["organ_systems"].apply(lambda organs: organ_system in organs)]
-    return add_review_status(cases[CASE_COLUMNS].reset_index().to_dict("records")) or "No matching case found in this data."
+    records = add_review_status(cases[CASE_COLUMNS].reset_index().to_dict("records"))
+    if not records:
+        return "No matching case found in this data."
+    if limit is None or limit >= len(records):
+        return records
+    unreviewed = sum(record["review_decision"] is None for record in records)
+    note = {"note": f"Showing {limit} of {len(records)} cases; {unreviewed} of them have no review decision yet."}
+    return records[:limit] + [note]
 
 @tool
 def record_review_decision(sentence_id: int, decision: Literal["confirmed_serious", "not_serious", "needs_more_information"], note: str = "") -> str:
