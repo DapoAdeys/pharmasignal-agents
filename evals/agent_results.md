@@ -32,3 +32,7 @@
 
 - `results/agent_tests.md`: raw answers from the main agent tests
 - `results/agent_test_ingested_rows.md`: raw answers on the new rows, before the fix
+
+Cost: a simple count question ("How many cases are in the data?") used 6,129 input and 772 output tokens, which is $0.000999 at gpt-6-luna list prices ($0.10 / $0.50 per million tokens).
+
+List cap: `list_priority_cases` returns the first 10 cases plus the totals. For "List the serious cases.", input tokens fell from 3,664 to 2,043 (cost $0.000648 to $0.000416), and the answer still gave the total and the unreviewed count.

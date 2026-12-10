@@ -8,6 +8,8 @@ PharmaSignal reads each sentence, identifies the drug and the harm, assesses how
 
 It supports review. It does not diagnose or replace a qualified reviewer.
 
+Cost: one simple question cost about $0.001 at list prices (see [Agent tests](evals/agent_results.md)); the agent is capped at 5 model calls and 5 tool calls per run.
+
 ## How it works
 `case report sentence -> reader chain -> structured assessment`
 
