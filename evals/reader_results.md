@@ -27,6 +27,7 @@ No rule or prompt changes were made after the evaluation started.
 
 | Review status | Reviewed cases listed last with their decision | Pass (pytest; case 3458 on real data) |
 
+`data/samples/sample_a_b_100.csv` holds the 100 evaluated sentences: rows 1-50 are batch A, rows 51-100 are batch B (drawn after excluding the dev set and batch A, 25 per label, random_state=11). Results are in `outputs/eval/sample_a_b_100_result.csv`.
 
 ## Limits
 - The dataset labels general risk statements inconsistently. The reader counts them as adverse events, which causes most of the false alarms.
