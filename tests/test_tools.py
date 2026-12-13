@@ -10,7 +10,7 @@ def test_search_finds_case_ignoring_capitals():
     assert [case["id"] for case in cases] == [3458]
 
 def test_serious_cases_count():
-    assert len(tools.list_priority_cases.invoke({"seriousness": "serious"})) == 29
+    assert len(tools.list_priority_cases.invoke({"seriousness": "serious", "limit": None})) == 29
 def test_review_refuses_unknown_id(tmp_path, monkeypatch):
     monkeypatch.setattr(tools, "REVIEWS_PATH", tmp_path / "reviews.db")
     answer = tools.record_review_decision.invoke({"sentence_id": -1, "decision": "not_serious"})
