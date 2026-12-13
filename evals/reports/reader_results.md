@@ -33,4 +33,4 @@ No rule or prompt changes were made after the evaluation started.
 - The dataset labels general risk statements inconsistently. The reader counts them as adverse events, which causes most of the false alarms.
 - Seriousness and organ systems have no reference labels, so they were not scored.
 
-Raw answers: [`results/`](results/)
+Raw answers: [`results/reader/`](../results/reader/)

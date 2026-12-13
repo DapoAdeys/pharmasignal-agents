@@ -16,7 +16,7 @@ def output_path(*parts) -> Path:
     return OUTPUTS_DIR.joinpath(*parts)
 
 RESULTS_PATH = Path(os.getenv("RESULTS_PATH", output_path("eval", "sample_a_b_100_result.csv")))
-REVIEWS_PATH = Path(os.getenv("REVIEWS_PATH", output_path("agent", "reviews.db")))
+REVIEWS_PATH = Path(os.getenv("REVIEWS_PATH", output_path("reviews.db")))
 
 INPUT_PRICE_PER_M = float(os.getenv("INPUT_PRICE_PER_M", "0.10"))
 OUTPUT_PRICE_PER_M = float(os.getenv("OUTPUT_PRICE_PER_M", "0.50"))
