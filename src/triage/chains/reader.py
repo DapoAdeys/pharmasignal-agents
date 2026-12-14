@@ -26,7 +26,7 @@ class AdverseEventAssessment(BaseModel):
 READER_INSTRUCTIONS = """You read one sentence from a medical case report.
 - is_adverse_event: true only if the sentence names a harmful effect AND links it to a drug or medicinal agent, even if the agent is not named. General statements about a drug's risk count.
 - Devices and procedures, such as catheters or surgery, are not drugs.
-- Recovery or monitoring advice without a named harm is false.- not_serious: clearly mild or passing, with none of the above.
+- Recovery or monitoring advice without a named harm is false.
 - serious: death, life-threatening, hospitalization, disability, birth defect, or another important medical event.
 - not_serious: clearly mild or passing, with none of the above.
 - unknown: not enough information. not_applicable: no adverse event.
