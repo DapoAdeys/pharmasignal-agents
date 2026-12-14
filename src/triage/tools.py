@@ -13,6 +13,17 @@ CASE_COLUMNS = ["drug_names", "harmful_effects", "seriousness", "organ_systems",
 
 eval_results = pd.read_csv(RESULTS_PATH, index_col="id", converters={column: ast.literal_eval for column in LIST_COLUMNS})
 
+def final_seriousness(reader, judge):
+    if reader == "serious" or judge == "serious":
+        return "serious"
+    if reader == "unknown" or judge == "unknown":
+        return "unknown"
+    return reader
+disagree = eval_results["seriousness_agrees"] == False
+eval_results["caveat"] = ("The two ratings differ: " + eval_results["seriousness"] + " vs " + eval_results["judge_seriousness"] + ". " + eval_results["judge_reason"]).where(disagree, "")
+eval_results["seriousness"] = [final_seriousness(r, j) for r, j in zip(eval_results["seriousness"], eval_results["judge_seriousness"])]
+CASE_COLUMNS = [*CASE_COLUMNS, "caveat"]
+
 @tool
 def get_sentence(sentence_id: int) -> dict:
     """Return the full record of one case: the sentence, what the reader found
@@ -34,7 +45,8 @@ def get_sentence(sentence_id: int) -> dict:
 
 @tool
 def search_drug_effects(drug_name: str = "", effect: str = "") -> list[dict] | str:
-    """Find reported cases by drug name, harmful effect, or both."""
+    """Find reported cases by drug name, harmful effect, or both.
+    A case may include second_opinion, the reason a second check rated it differently."""
     if not (drug_name or effect):
         return "Give a drug name, an effect, or both."
     cases = eval_results[eval_results["is_adverse_event"]]
@@ -45,7 +57,8 @@ def search_drug_effects(drug_name: str = "", effect: str = "") -> list[dict] | s
 
 @tool
 def list_priority_cases(seriousness: Literal["serious", "not_serious", "unknown"] | None = None, organ_system: OrganSystem | None = None, limit: int = MAX_CASES) -> list[dict] | str:
-    """List reported cases by seriousness, affected organ system, or both. Returns at most 10 cases, unreviewed first; when more cases match, a final note gives the total and the unreviewed count."""
+    """List reported cases by seriousness, affected organ system, or both. Returns at most 10 cases, unreviewed first; when more cases match, a final note gives the total and the unreviewed count.
+    A case may include second_opinion, the reason a second check rated it differently."""
     limit = max(1, min(limit, MAX_CASES))
     if not (seriousness or organ_system):
         return "Give a seriousness level, an organ system, or both."

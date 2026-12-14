@@ -10,7 +10,7 @@ def test_search_finds_case_ignoring_capitals():
 
 def test_serious_cases_count():
     result = tools.list_priority_cases.invoke({"seriousness": "serious", "limit": 1000})
-    assert len(result) == tools.MAX_CASES + 1 and "of 29 cases" in result[-1]["note"]
+    assert len(result) == tools.MAX_CASES + 1 and "of 31 cases" in result[-1]["note"]
 
 def test_review_refuses_unknown_id(tmp_path, monkeypatch):
     monkeypatch.setattr(tools, "REVIEWS_PATH", tmp_path / "reviews.db")
@@ -35,3 +35,7 @@ def test_case_summary_counts_add_up():
     levels = summary["by_seriousness"].values()
     assert summary["adverse_events"] == sum(level["cases"] for level in levels)
     assert all(level["no_review_decision"] <= level["cases"] for level in levels)    
+
+def test_second_rating_applies():
+    assert tools.eval_results.loc[3426, "seriousness"] == "serious"
+    assert tools.eval_results.loc[11406, "caveat"] != ""
