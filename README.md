@@ -53,6 +53,12 @@ Checked on a set of reviewer questions: each called the expected tool, every cit
 
 Limits: the agent can only be as accurate as the reader's results, so a false alarm is repeated as a finding. Its ranking of "urgent" cases is the model's own reading. Results cover only the processed sentences.
 
+## Observability
+
+![Langfuse trace of one analyst agent run](docs/langfuse_trace.png)
+
+Every agent run is traced in Langfuse: the question, each model and tool call, tokens, latency and cost per model call.
+
 ## Results
 
 The reader was checked against the dataset's labels on balanced samples of sentences it had not seen during development.

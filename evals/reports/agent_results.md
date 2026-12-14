@@ -21,6 +21,22 @@
 - **Review status.** The tools now return each case's latest review decision and list unreviewed cases first, so reviewed cases are not presented as pending.
 - **Instructions refined after the first test run:** the "Needs review" line now gives a count instead of every id. Not yet re-tested with the agent.
 
+## Tracing findings
+
+Results above were produced with four tools, before `case_summary` was added.
+
+- A count question ("How many cases are in the data?") needed at least 3 tool calls, including one rejected for empty arguments, about 5k tokens and 10.2 s, because no tool returned counts.
+- Added `case_summary`. The same question now takes 1 tool call, about 2k tokens and 5.6 s. The agent instructions were not changed.
+- Separately, an earlier trace showed the agent passing `limit=100` to `list_priority_cases`, overriding the default of 10. The cap is now enforced in code (`MAX_CASES`) and covered by a test. That trace is not pictured.
+
+Before: the agent improvises with search and list calls.
+
+![Before the fix](../../docs/langfuse_trace_before_fix.png)
+
+After: one `case_summary` call.
+
+![After the fix](../../docs/langfuse_trace.png)
+
 ## Limits
 
 - Each question was run once, so consistency across runs is not measured.

@@ -6,6 +6,8 @@ from langchain.tools import tool
 from triage.chains.reader import OrganSystem
 from triage.config import RESULTS_PATH, REVIEWS_PATH
 
+MAX_CASES = 10
+
 LIST_COLUMNS = ["drug_names", "harmful_effects", "organ_systems"]
 CASE_COLUMNS = ["drug_names", "harmful_effects", "seriousness", "organ_systems", "evidence_quote"]
 
@@ -42,8 +44,9 @@ def search_drug_effects(drug_name: str = "", effect: str = "") -> list[dict] | s
     return add_review_status(matches[CASE_COLUMNS].reset_index().to_dict("records")) or "No matching case found in this data."
 
 @tool
-def list_priority_cases(seriousness: Literal["serious", "not_serious", "unknown"] | None = None, organ_system: OrganSystem | None = None, limit: int | None = 10) -> list[dict] | str:
-    """List reported cases by seriousness, affected organ system, or both. Use `limit` to get only the first cases (unreviewed first); a final note then gives the total and the unreviewed count."""
+def list_priority_cases(seriousness: Literal["serious", "not_serious", "unknown"] | None = None, organ_system: OrganSystem | None = None, limit: int = MAX_CASES) -> list[dict] | str:
+    """List reported cases by seriousness, affected organ system, or both. Returns at most 10 cases, unreviewed first; when more cases match, a final note gives the total and the unreviewed count."""
+    limit = max(1, min(limit, MAX_CASES))
     if not (seriousness or organ_system):
         return "Give a seriousness level, an organ system, or both."
     cases = eval_results[eval_results["is_adverse_event"]]
@@ -84,3 +87,14 @@ def add_review_status(records: list[dict]) -> list[dict]:
     for record in records:
         record["review_decision"] = decisions.get(record["id"])  # None if no reviewer has decided this case yet
     return sorted(records, key=lambda record: record["review_decision"] is not None)
+
+@tool
+def case_summary() -> dict:
+    """Counts for all reported cases: sentences processed, adverse events, and per seriousness level how many cases have no review decision yet. Use this for any 'how many' question."""
+    cases = eval_results[eval_results["is_adverse_event"]]
+    records = add_review_status(cases[CASE_COLUMNS].reset_index().to_dict("records"))
+    by_level = {}
+    for level in ("serious", "not_serious", "unknown"):
+        group = [r for r in records if r["seriousness"] == level]
+        by_level[level] = {"cases": len(group), "no_review_decision": sum(r["review_decision"] is None for r in group)}
+    return {"sentences_processed": len(eval_results), "adverse_events": len(records), "by_seriousness": by_level}
