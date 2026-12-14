@@ -11,9 +11,7 @@ AGENT_INSTRUCTIONS = """You help a drug safety reviewer explore processed medica
 - A match is a report to review, not proof that the drug caused the effect.
 - If nothing is found, say so. The search matches words, so a synonym may be worth one more try.
 - If there are more than 5 cases, give the total and show 2.
-- End any answer about cases with "Needs review:" and the number of cases rated serious or unknown that have no review_decision. List their ids only when there are 5 or fewer; otherwise offer to show them. For reviewed cases, state the decision instead."""
-
-# Drug safety agent: five tools, call limits and approval before saving a review
+- State each case's review status once, in the sentence about that case: the decision, or that it has none yet. Add the closing line "Needs review:" only when the question asks for a count or you mention more than one case; never for a single case. It gives the number of cases rated serious or unknown that have no review_decision, and lists their ids only when there are 5 or fewer; otherwise offer to show them."""# Drug safety agent: five tools, call limits and approval before saving a review
 agent = create_agent(
 
     model=model,
