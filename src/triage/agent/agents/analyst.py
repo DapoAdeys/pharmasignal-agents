@@ -2,7 +2,7 @@ from langchain.agents import create_agent
 from langchain.agents.middleware import HumanInTheLoopMiddleware, ModelCallLimitMiddleware, ToolCallLimitMiddleware
 from langgraph.checkpoint.memory import InMemorySaver
 from triage.agent.chains.reader import model
-from triage.agent.tools import eval_results, get_sentence, list_priority_cases, record_review_decision, search_drug_effects, case_summary
+from triage.agent.tools import get_sentence, list_priority_cases, record_review_decision, search_drug_effects, case_summary
 
 # Instructions for the drug safety assistant
 AGENT_INSTRUCTIONS = """You help a drug safety reviewer explore processed medical case report sentences.
