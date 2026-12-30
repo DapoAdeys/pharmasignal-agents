@@ -9,7 +9,7 @@ import streamlit as st
 API_URL = os.getenv("API_URL", "http://127.0.0.1:8000")
 EXAMPLES = [
     "What have we seen with methotrexate?",
-    "Which serious cases still need review?",
+    "Find serious cases related to the heart.",
     "Record case 3458 as confirmed_serious.",
 ]
 
