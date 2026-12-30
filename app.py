@@ -1,5 +1,6 @@
 """Streamlit demo page. It talks to the FastAPI service in src/triage/api.py."""
 import os
+import re
 from uuid import uuid4
 
 import httpx2
@@ -38,12 +39,28 @@ def add_reply(data, error):
         st.session_state.messages.append(("assistant", data["answer"], data["tools"]))
 
 
+def show_cases(text):
+    """Show a short table of the cases an answer mentions, so they can be compared at a glance."""
+    ids = list(dict.fromkeys(re.findall(r"\b[Cc]ases? (?:id )?(\d+)", text)))[:10]
+    rows = []
+    for case_id in ids:
+        case, error = call_api("GET", f"/cases/{case_id}")
+        if not error:
+            cells = [case_id, ", ".join(case["drug_names"]), ", ".join(case["harmful_effects"]),
+                     case["seriousness"], case["review_decision"] or "not reviewed"]
+            rows.append("| " + " | ".join(str(cell).replace("|", "/") for cell in cells) + " |")
+    if rows:
+        st.markdown("\n".join(["| Case | Drugs | Harmful effects | Seriousness | Review |", "|---|---|---|---|---|", *rows]))
+
+
 def show_message(role, text, tools):
     with st.chat_message(role):
         if tools:
             calls = [f"`{tool['name']}({', '.join(f'{key}={value!r}' for key, value in tool['args'].items())})`" for tool in tools]
             st.caption("Tools used: " + " ".join(calls))
         st.markdown(text)
+        if role == "assistant":
+            show_cases(text)
 
 
 def new_conversation():
@@ -52,12 +69,13 @@ def new_conversation():
     st.session_state.pending = None
 
 
-st.set_page_config(page_title="PharmaSignal", page_icon="💊", layout="wide")
+st.set_page_config(page_title="PharmaSignal", page_icon="💊", layout="centered")
 if "thread_id" not in st.session_state:
     new_conversation()
 
 st.title("PharmaSignal")
-st.caption("Drug safety review assistant. It supports a human reviewer and does not diagnose.")
+st.caption("Drug safety review assistant. It supports a human reviewer and does not diagnose. "
+           "Answers come from saved results for a sample of medical case report sentences.")
 
 summary, error = call_api("GET", "/summary")
 if error:
@@ -66,7 +84,7 @@ if error:
 
 serious = summary["by_seriousness"]["serious"]
 columns = st.columns(4)
-columns[0].metric("Sentences processed", summary["sentences_processed"])
+columns[0].metric("Evaluated sentences", summary["sentences_processed"])
 columns[1].metric("Adverse events", summary["adverse_events"])
 columns[2].metric("Serious", serious["cases"])
 columns[3].metric("Serious, not reviewed", serious["no_review_decision"])

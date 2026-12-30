@@ -18,7 +18,7 @@ PENDING = {"status": "needs_approval", "pending": {"action_requests": [
 def api(monkeypatch):
     """Replace the HTTP calls with fixed replies and log what the page sends."""
     sent = []
-    replies = {"/summary": SUMMARY, "/ask": {"status": "answered", "answer": "fake answer",
+    replies = {"/summary": SUMMARY, "/ask": {"status": "answered", "answer": "fake answer about Case 1",
                         "tools": [{"name": "case_summary", "args": {}}]},
                "/resume": {"status": "answered", "answer": "saved", "tools": []}}
 
@@ -39,7 +39,9 @@ def test_question_shows_the_answer(api):
     page = AppTest.from_file(APP).run()
     page.chat_input[0].set_value("How many?").run()
     assert not page.exception
-    assert page.chat_message[-1].markdown[0].value == "fake answer"
+    assert page.chat_message[-1].markdown[0].value == "fake answer about Case 1"
+    assert "| 1 | drug | effect | serious | not reviewed |" in page.chat_message[-1].markdown[1].value
+    assert page.metric[0].label == "Evaluated sentences"
     assert "case_summary()" in page.chat_message[-1].caption[0].value
     assert page.sidebar.info[0].value == CASE["caveat"]
 
