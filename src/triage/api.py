@@ -5,8 +5,8 @@ from fastapi import FastAPI, HTTPException
 from langgraph.types import Command
 from pydantic import BaseModel, Field
 
-from triage.agent.tools import (MAX_CASES, OrganSystem, case_summary, get_sentence,
-                          list_priority_cases, search_drug_effects)
+from triage.agent.tools import (MAX_CASES, OrganSystem, case_summary, eval_results,
+                                get_sentence, list_priority_cases, search_drug_effects)
 from triage.core.tracing import traced
 
 app = FastAPI(title="PharmaSignal")
@@ -24,17 +24,27 @@ def get_agent():
     from triage.agent.agents.analyst import agent
     return agent
 
+def tools_used(messages):
+    """Return the tool calls made since the latest question."""
+    calls = []
+    for message in reversed(messages):
+        if getattr(message, "type", None) == "human":
+            break
+        calls = [{"name": call["name"], "args": call["args"]} for call in getattr(message, "tool_calls", [])] + calls
+    return calls
+
 def reply(result, thread_id):
     if result.get("__interrupt__"):
         return {"status": "needs_approval", "thread_id": thread_id, "pending": result["__interrupt__"][0].value}
-    return {"status": "answered", "thread_id": thread_id, "answer": result["messages"][-1].text}
+    return {"status": "answered", "thread_id": thread_id, "answer": result["messages"][-1].text,
+            "tools": tools_used(result["messages"])}
 
 @app.get("/cases/{case_id}")
 def read_case(case_id: int):
     case = get_sentence.invoke({"sentence_id": case_id})
     if "error" in case:
         raise HTTPException(status_code=404, detail=case["error"])
-    return case
+    return {**case, "caveat": eval_results.loc[case_id, "caveat"]}  # set when the two ratings differ
 
 @app.get("/cases")
 def read_cases(seriousness: Literal["serious", "not_serious", "unknown"] | None = None, organ_system: OrganSystem | None = None, limit: int = MAX_CASES):
@@ -60,10 +70,13 @@ def ask(body: Question):
 def resume(body: Decision):
     agent = get_agent()
     config = traced({"configurable": {"thread_id": body.thread_id}})
-    if not agent.get_state(config).next:
+    state = agent.get_state(config)
+    if not state.next:
         raise HTTPException(status_code=409, detail="No paused action for this thread.")
     decision = {"type": body.decision}
     if body.decision == "reject" and body.message:
         decision["message"] = body.message
-    result = agent.invoke(Command(resume={"decisions": [decision]}), config=config)
+    # The agent can pause on several saves at once and needs one decision for each
+    pending = sum(len(interrupt.value["action_requests"]) for interrupt in state.interrupts)
+    result = agent.invoke(Command(resume={"decisions": [decision] * pending}), config=config)
     return reply(result, body.thread_id)

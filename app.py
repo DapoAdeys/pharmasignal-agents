@@ -29,13 +29,21 @@ def call_api(method, path, **kwargs):
 def add_reply(data, error):
     """Store the agent's reply, or the approval it is waiting for."""
     if error:
-        st.session_state.messages.append(("assistant", error))
+        st.session_state.messages.append(("assistant", error, []))
         return
     if data["status"] == "needs_approval":
         st.session_state.pending = data["pending"]["action_requests"]
     else:
         st.session_state.pending = None
-        st.session_state.messages.append(("assistant", data["answer"]))
+        st.session_state.messages.append(("assistant", data["answer"], data["tools"]))
+
+
+def show_message(role, text, tools):
+    with st.chat_message(role):
+        if tools:
+            calls = [f"`{tool['name']}({', '.join(f'{key}={value!r}' for key, value in tool['args'].items())})`" for tool in tools]
+            st.caption("Tools used: " + " ".join(calls))
+        st.markdown(text)
 
 
 def new_conversation():
@@ -72,6 +80,8 @@ with st.sidebar:
     else:
         st.write(case["text"])
         st.markdown(f"**Seriousness:** {case['seriousness']}")
+        if case["caveat"]:
+            st.info(case["caveat"])
         st.markdown(f"**Drugs:** {', '.join(case['drug_names']) or 'none'}")
         st.markdown(f"**Harmful effects:** {', '.join(case['harmful_effects']) or 'none'}")
         st.markdown(f"**Evidence:** {case['evidence_quote']}")
@@ -88,22 +98,23 @@ if not st.session_state.messages:
 # No new question while a save is waiting for approval
 question = st.chat_input("Ask about the processed cases", max_chars=500, disabled=bool(st.session_state.pending)) or question
 
-for role, text in st.session_state.messages:
-    st.chat_message(role).markdown(text)
+for message in st.session_state.messages:
+    show_message(*message)
 
 if question:
-    st.session_state.messages.append(("user", question))
-    st.chat_message("user").markdown(question)
+    st.session_state.messages.append(("user", question, []))
+    show_message("user", question, [])
     with st.spinner("The agent is working..."):
         add_reply(*call_api("POST", "/ask", json={"question": question, "thread_id": st.session_state.thread_id}))
     st.rerun()
 
 if st.session_state.pending:
-    st.warning("The agent wants to save a review decision. Nothing is saved until you approve.")
+    count = len(st.session_state.pending)
+    st.warning(f"The agent wants to save {count} review decision(s). Nothing is saved until you approve.")
     for request in st.session_state.pending:
         st.json(request["args"])
     approve, reject = st.columns(2)
-    decision = "approve" if approve.button("Approve", type="primary") else "reject" if reject.button("Reject") else None
+    decision = "approve" if approve.button("Approve" if count == 1 else f"Approve all {count}", type="primary") else "reject" if reject.button("Reject" if count == 1 else f"Reject all {count}") else None
     if decision:
         with st.spinner("Sending your decision..."):
             data, error = call_api("POST", "/resume", json={"thread_id": st.session_state.thread_id, "decision": decision})

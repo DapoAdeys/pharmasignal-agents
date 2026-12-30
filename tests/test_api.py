@@ -12,6 +12,7 @@ class FakeInterrupt:
 class FakeState:
     def __init__(self, next):
         self.next = next
+        self.interrupts = [FakeInterrupt() for _ in next]
 
 class FakeAgent:
     def __init__(self, interrupt=False, paused=False):
@@ -73,6 +74,33 @@ def test_resume_approve(monkeypatch):
     use_agent(monkeypatch, paused=True)
     body = client.post("/resume", json={"thread_id": "t1", "decision": "approve"}).json()
     assert body["status"] == "answered"
+
+def test_resume_sends_one_decision_per_pending_save(monkeypatch):
+    sent = []
+
+    class TwoSaves(FakeAgent):
+        def invoke(self, payload, config):
+            sent.append(payload.resume["decisions"])
+            return super().invoke(payload, config)
+
+        def get_state(self, config):
+            state = FakeState(("tools",))
+            state.interrupts = [type("Pending", (), {"value": {"action_requests": [{}, {}]}})()]
+            return state
+
+    monkeypatch.setattr(api, "get_agent", lambda: TwoSaves())
+    assert client.post("/resume", json={"thread_id": "t1", "decision": "approve"}).status_code == 200
+    assert sent == [[{"type": "approve"}, {"type": "approve"}]]
+
+def test_tools_used_lists_only_calls_since_the_latest_question():
+    def message(kind, *names):
+        return type("Message", (), {"type": kind, "tool_calls": [{"name": n, "args": {}} for n in names]})()
+
+    history = [message("human"), message("ai", "old_tool"), message("human"), message("ai", "first"), message("tool"), message("ai", "second")]
+    assert [call["name"] for call in api.tools_used(history)] == ["first", "second"]
+
+def test_read_case_shows_when_ratings_differ():
+    assert client.get("/cases/11406").json()["caveat"].startswith("The two ratings differ")
 
 def test_resume_rejects_bad_decision():
     assert client.post("/resume", json={"thread_id": "t1", "decision": "maybe"}).status_code == 422

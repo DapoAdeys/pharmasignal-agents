@@ -8,7 +8,8 @@ APP = str(Path(__file__).resolve().parents[1] / "app.py")
 SUMMARY = {"sentences_processed": 3, "adverse_events": 2,
            "by_seriousness": {"serious": {"cases": 1, "no_review_decision": 1}}}
 CASE = {"text": "Made-up sentence.", "seriousness": "serious", "drug_names": ["drug"],
-        "harmful_effects": ["effect"], "evidence_quote": "quote", "review_decision": None}
+        "harmful_effects": ["effect"], "evidence_quote": "quote", "review_decision": None,
+        "caveat": "The two ratings differ: made-up reason."}
 PENDING = {"status": "needs_approval", "pending": {"action_requests": [
     {"name": "record_review_decision", "args": {"sentence_id": 1, "decision": "confirmed_serious"}}]}}
 
@@ -17,8 +18,9 @@ PENDING = {"status": "needs_approval", "pending": {"action_requests": [
 def api(monkeypatch):
     """Replace the HTTP calls with fixed replies and log what the page sends."""
     sent = []
-    replies = {"/summary": SUMMARY, "/ask": {"status": "answered", "answer": "fake answer"},
-               "/resume": {"status": "answered", "answer": "saved"}}
+    replies = {"/summary": SUMMARY, "/ask": {"status": "answered", "answer": "fake answer",
+                        "tools": [{"name": "case_summary", "args": {}}]},
+               "/resume": {"status": "answered", "answer": "saved", "tools": []}}
 
     def fake_request(method, url, timeout, json=None):
         path = "/" + url.split("/", 3)[3]
@@ -38,6 +40,8 @@ def test_question_shows_the_answer(api):
     page.chat_input[0].set_value("How many?").run()
     assert not page.exception
     assert page.chat_message[-1].markdown[0].value == "fake answer"
+    assert "case_summary()" in page.chat_message[-1].caption[0].value
+    assert page.sidebar.info[0].value == CASE["caveat"]
 
 
 @pytest.mark.parametrize("label, decision", [("Approve", "approve"), ("Reject", "reject")])
