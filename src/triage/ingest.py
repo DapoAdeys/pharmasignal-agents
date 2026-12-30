@@ -4,6 +4,7 @@ import pandas as pd
 
 from triage.chains.reader import reader_chain
 
+
 def make_id(text):
     """Return a stable integer id made from the sentence text."""
     return int(hashlib.sha256(text.strip().encode("utf-8")).hexdigest()[:12], 16)
