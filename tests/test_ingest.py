@@ -29,3 +29,19 @@ def test_ingest_skips_texts_differing_only_by_outer_whitespace(tmp_path, monkeyp
     assert reader.sentences == ["Same text.", "Other text."]
     assert pd.read_csv(results_path)["id"].is_unique
     assert ingest_module.ingest([" Other text. "], results_path) == 0
+
+
+def test_ingest_creates_missing_folders_before_calling_the_reader(tmp_path, monkeypatch):
+    results_path = tmp_path / "outputs" / "ingestion" / "results.csv"
+    folder_ready = []
+
+    class CheckingReader(FakeReader):
+        def batch(self, inputs, **kwargs):
+            folder_ready.append(results_path.parent.is_dir())
+            return super().batch(inputs, **kwargs)
+
+    monkeypatch.setattr(ingest_module, "reader_chain", CheckingReader())
+
+    assert ingest_module.ingest(["New text."], results_path) == 1
+    assert folder_ready == [True]
+    assert results_path.exists()

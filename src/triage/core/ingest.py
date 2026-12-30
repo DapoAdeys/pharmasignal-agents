@@ -19,6 +19,7 @@ def ingest(texts, results_path):
     new_texts = [text for text_id, text in unique_texts.items() if text_id not in done_ids]
     if not new_texts:
         return 0
+    results_path.parent.mkdir(parents=True, exist_ok=True)  # before the paid calls, so their answers can be saved
     answers = reader_chain.batch([{"sentence": text} for text in new_texts], config={"max_concurrency": 2}, return_exceptions=True)
     rows = [{"id": make_id(text), "text": text, **answer.model_dump()} for text, answer in zip(new_texts, answers) if not isinstance(answer, Exception)]
     if rows:
