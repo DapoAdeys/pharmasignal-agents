@@ -1,6 +1,13 @@
-﻿pandas
+pandas
+pyarrow
+huggingface_hub
 jupyter
 langchain
+langchain-openai
+langgraph
+langfuse
+fastapi
+uvicorn
+httpx2
 python-dotenv
 pytest
-

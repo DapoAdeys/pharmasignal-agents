@@ -26,7 +26,7 @@ Built with LangChain: a prompt, a chat model and a validated output schema.
 ## Data
 [ADE Corpus v2](https://huggingface.co/datasets/ade-benchmark-corpus/ade_corpus_v2), classification subset: sentences from medical case reports, labelled as related or unrelated to an adverse drug event.
 
-Quality checks cover missing and blank text, repeated sentences and conflicting labels. The dataset licence is listed as unknown, so no data is included in this repository.
+Quality checks cover missing and blank text, repeated sentences and conflicting labels. The dataset licence is listed as unknown. The full dataset is not included (the code downloads it from Hugging Face), but the repository does contain the small samples of sentences used for evaluation, in `data/samples/` and `evals/results/`.
 
 ## Evaluation
 | Sample | Sentences | Agreement with labels | False alarms | Misses |
@@ -38,13 +38,14 @@ The reader caught all 50 adverse events and raised 12 false alarms. For safety s
 
 ## Agent
 
-An analyst agent answers a reviewer's questions about the processed cases. It reads the reader's saved results through four tools, so answers come from stored data, not model memory.
+An analyst agent answers a reviewer's questions about the processed cases. It reads the saved results through five tools, so answers come from stored data, not model memory.
 
 | Tool | Job |
 |---|---|
 | `get_sentence` | Show the source sentence for a case id |
 | `search_drug_effects` | Find cases by drug, effect, or both |
 | `list_priority_cases` | List cases by seriousness, organ system, or both |
+| `case_summary` | Count cases and unreviewed cases by seriousness |
 | `record_review_decision` | Save a human reviewer's decision |
 
 Guardrails: limits on model and tool calls per question, and human approval before any review decision is saved.
@@ -57,7 +58,7 @@ Limits: the agent can only be as accurate as the reader's results, so a false al
 
 ![Langfuse trace of one analyst agent run](docs/langfuse_trace.png)
 
-Every agent run is traced in Langfuse: the question, each model and tool call, tokens, latency and cost per model call.
+When the Langfuse keys are set, agent runs through the API are traced: the question, each model and tool call, tokens, latency and cost per model call.
 
 ## Results
 
@@ -77,17 +78,43 @@ The analyst agent was tested on tool choice, id validity, the approval pause bef
 The review workflow (LangGraph) sends unreviewed serious or unknown adverse events to a human reviewer, pauses until a decision is given, and records it. It was tested on the routing rule, on four real cases, and on a pause-and-record run.
 
 **Details**
-- [Reader evaluation](evals/evals/reports/reader_results.md.md): method, samples, pass marks, results and limits of the adverse-event reader
-- [Agent tests](evals/evals/reports/agent_results.md.md): tool choice, id validity, review approval, questions on new rows, and the `get_sentence` fix
-- [Review workflow tests](evals/workflow_resuevals/reports/workflow_results.mdlts.md): routing rule, end-to-end runs, pause and recorded decision
+- [Reader evaluation](evals/reports/reader_results.md): method, samples, pass marks, results and limits of the adverse-event reader
+- [Agent tests](evals/reports/agent_results.md): tool choice, id validity, review approval, questions on new rows, and the `get_sentence` fix
+- [Review workflow tests](evals/reports/workflow_results.md): routing rule, end-to-end runs, pause and recorded decision
 - [Seriousness rules](docs/seriousness_rules.md): what "serious" means for the reader, based on FDA categories
 - [Raw results](evals/results/): the saved answers behind the numbers
+
+## API
+Start it from the project root:
+```bash
+uvicorn triage.api:app
+```
+Then open http://127.0.0.1:8000/docs to try each route in the browser.
+
+| Route | Job | Calls a paid model |
+|---|---|---|
+| `GET /cases/{case_id}` | One case | No |
+| `GET /cases` | List by seriousness or organ system | No |
+| `GET /search` | Search by drug or effect | No |
+| `GET /summary` | Case counts | No |
+| `POST /ask` | Ask the agent a question | Yes |
+| `POST /resume` | Approve or reject a pending review decision | Yes |
+
+`OPENAI_API_KEY` must be set for the API to start, even for the routes that call no model. The API has no login, so do not expose it publicly with your key.
+
+## Processing new sentences
+`run_pipeline(texts)` in `src/triage/pipeline.py` takes new sentences through every step: drop blanks, skip sentences already processed, read, judge, save. New cases go to `outputs/pipeline/`, so the published results above never change. It calls paid models, so it is run by hand and has no API route. It has been tested with fake models only.
 
 ## Setup
 ```bash
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
+pip install -e .
 ```
 
+The last command makes the `triage` package in `src/` importable from the notebooks and tests.
+
 Create a `.env` file with the variables listed in `.env.example`, then run the notebooks in order.
+
+The tools, agent and API read the committed results in `evals/results/reader/`. To use another results file, set `RESULTS_PATH` in `.env`; a relative path is read from the project root.

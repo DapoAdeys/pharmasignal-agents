@@ -25,9 +25,6 @@ class FakeAgent:
     def get_state(self, config):
         return FakeState(("tools",) if self.paused else ())
 
-def get_state(self, config):
-        return FakeState(("tools",) if self.paused else ())
-
 def use_agent(monkeypatch, **kwargs):
     monkeypatch.setattr(api, "get_agent", lambda: FakeAgent(**kwargs))
 

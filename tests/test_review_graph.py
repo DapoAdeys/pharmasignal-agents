@@ -1,8 +1,8 @@
 import pytest
 from langgraph.types import Command
 
-import triage.tools as tools
-from triage.workflows.review import review_graph, route
+import triage.agent.tools as tools
+from triage.agent.workflows.review import review_graph, route
 
 @pytest.mark.parametrize("seriousness, decision, expected", [
     ("serious", None, "human_review"),

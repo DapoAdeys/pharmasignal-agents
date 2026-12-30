@@ -1,8 +1,5 @@
-import sqlite3
-import tempfile
-import triage.tools as tools
-from pathlib import Path
-from triage import tools
+import runpy
+import triage.agent.tools as tools
 
 def test_search_finds_case_ignoring_capitals():
     cases = tools.search_drug_effects.invoke({"drug_name": "Methotrexate", "effect": "anaphyla"})
@@ -30,6 +27,11 @@ def test_review_is_saved(tmp_path, monkeypatch):
     rows = tools.sqlite3.connect(tools.REVIEWS_PATH).execute("SELECT sentence_id FROM reviews").fetchall()
     assert rows == [(3458,)]    
 
+def test_review_is_saved_when_the_folder_is_missing(tmp_path, monkeypatch):
+    monkeypatch.setattr(tools, "REVIEWS_PATH", tmp_path / "outputs" / "reviews.db")
+    tools.record_review_decision.invoke({"sentence_id": 3458, "decision": "confirmed_serious"})
+    assert tools.load_decisions() == {3458: "confirmed_serious"}
+
 def test_case_summary_counts_add_up():
     summary = tools.case_summary.invoke({})
     levels = summary["by_seriousness"].values()
@@ -39,3 +41,16 @@ def test_case_summary_counts_add_up():
 def test_second_rating_applies():
     assert tools.eval_results.loc[3426, "seriousness"] == "serious"
     assert tools.eval_results.loc[11406, "caveat"] != ""
+
+def test_results_without_adverse_events_load(tmp_path, monkeypatch):
+    results_path = tmp_path / "results.csv"
+    results_path.write_text(
+        "id,text,is_adverse_event,drug_names,harmful_effects,seriousness,evidence_quote,organ_systems,judge_seriousness,judge_reason,seriousness_agrees\n"
+        "1,Nothing happened.,False,[],[],not_applicable,Nothing,[],,,\n")
+    monkeypatch.setattr("triage.core.config.RESULTS_PATH", results_path)
+    monkeypatch.setattr("triage.core.config.REVIEWS_PATH", tmp_path / "reviews.db")
+    fresh = runpy.run_path(tools.__file__)  # a separate copy, so the shared tools module keeps its data
+    assert fresh["case_summary"].invoke({})["adverse_events"] == 0
+    assert fresh["get_sentence"].invoke({"sentence_id": 1})["seriousness"] == "not_applicable"
+    assert fresh["list_priority_cases"].invoke({"seriousness": "serious"}) == "No matching case found in this data."
+    assert fresh["search_drug_effects"].invoke({"drug_name": "x"}) == "No matching case found in this data."

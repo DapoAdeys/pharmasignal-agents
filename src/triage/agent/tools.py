@@ -3,15 +3,17 @@ import pandas as pd
 import sqlite3
 from typing import Literal
 from langchain.tools import tool
-from triage.chains.reader import OrganSystem
-from triage.config import RESULTS_PATH, REVIEWS_PATH
+from triage.agent.chains.reader import OrganSystem
+from triage.core.config import RESULTS_PATH, REVIEWS_PATH
 
 MAX_CASES = 10
 
 LIST_COLUMNS = ["drug_names", "harmful_effects", "organ_systems"]
 CASE_COLUMNS = ["drug_names", "harmful_effects", "seriousness", "organ_systems", "evidence_quote"]
 
-eval_results = pd.read_csv(RESULTS_PATH, index_col="id", converters={column: ast.literal_eval for column in LIST_COLUMNS})
+# Read the judge columns as text: with no adverse events they are empty and would load as numbers
+JUDGE_TYPES = {"judge_seriousness": str, "judge_reason": str}
+eval_results = pd.read_csv(RESULTS_PATH, index_col="id", converters={column: ast.literal_eval for column in LIST_COLUMNS}, dtype=JUDGE_TYPES)
 
 def final_seriousness(reader, judge):
     if reader == "serious" or judge == "serious":
@@ -81,6 +83,7 @@ def record_review_decision(sentence_id: int, decision: Literal["confirmed_seriou
     """Save a reviewer's decision on one case. Use only when the user asks to record it."""
     if sentence_id not in eval_results.index:
         return f"No case found with id: {sentence_id}."
+    REVIEWS_PATH.parent.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(REVIEWS_PATH) as database:
         database.execute("CREATE TABLE IF NOT EXISTS reviews (sentence_id INTEGER, decision TEXT, note TEXT, reviewed_at TEXT DEFAULT CURRENT_TIMESTAMP)")
         database.execute("INSERT INTO reviews (sentence_id, decision, note) VALUES (?, ?, ?)", (sentence_id, decision, note))

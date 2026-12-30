@@ -1,5 +1,4 @@
 import os
-from langfuse.langchain import CallbackHandler
 
 def traced(config: dict) -> dict:
     if not os.getenv("LANGFUSE_PUBLIC_KEY"):

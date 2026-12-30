@@ -1,11 +1,9 @@
 # Load API keys and initialize the model
-import pandas as pd
 from langchain.chat_models import init_chat_model
-from langchain.tools import tool
 from typing import Literal
 from pydantic import BaseModel, Field
 from langchain_core.prompts import ChatPromptTemplate
-from triage.config import MODEL
+from triage.core.config import MODEL
 model = init_chat_model(f"openai:{MODEL}", timeout=60, max_retries=3)
 
 OrganSystem = Literal[
