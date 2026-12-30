@@ -11,3 +11,4 @@ uvicorn
 httpx2
 python-dotenv
 pytest
+streamlit

@@ -102,6 +102,20 @@ Then open http://127.0.0.1:8000/docs to try each route in the browser.
 
 `OPENAI_API_KEY` must be set for the API to start, even for the routes that call no model. The API has no login, so do not expose it publicly with your key.
 
+## Demo page
+A Streamlit page shows case counts, a chat with the agent, approval buttons for saving a review, and a case lookup.
+
+`Streamlit page -> FastAPI -> agent -> saved results`
+
+Start the API in one terminal and the page in another, both from the project root:
+```bash
+uvicorn triage.api:app
+```
+```bash
+streamlit run app.py
+```
+The page opens at http://localhost:8501. Asking the agent a question calls a paid model with your key.
+
 ## Processing new sentences
 `run_pipeline(texts)` in `src/triage/pipeline.py` takes new sentences through every step: drop blanks, skip sentences already processed, read, judge, save. New cases go to `outputs/pipeline/`, so the published results above never change. It calls paid models, so it is run by hand and has no API route. It has been tested with fake models only.
 
