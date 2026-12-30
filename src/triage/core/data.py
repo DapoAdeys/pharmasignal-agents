@@ -2,7 +2,7 @@ from pathlib import Path
 import pandas as pd
 
 DATA_URL = "hf://datasets/ade-benchmark-corpus/ade_corpus_v2/Ade_corpus_v2_classification/train-00000-of-00001.parquet"
-CACHE_FILE = Path(__file__).resolve().parents[2] / "data" / "raw" / "ade_corpus.parquet"
+CACHE_FILE = Path(__file__).resolve().parents[3] / "data" / "raw" / "ade_corpus.parquet"
 
 def load_clean_data():
     """Return the ADE sentences without repeated texts, downloading only once."""

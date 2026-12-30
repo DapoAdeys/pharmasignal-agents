@@ -2,7 +2,7 @@ from typing import TypedDict
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
-from triage.tools import get_sentence, record_review_decision
+from triage.agent.tools import get_sentence, record_review_decision
 
 NEEDS_REVIEW = ("serious", "unknown")
 

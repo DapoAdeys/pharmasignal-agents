@@ -3,7 +3,7 @@ from typing import Literal
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_openai import ChatOpenAI
 from pydantic import BaseModel, Field
-from triage.config import JUDGE_MODEL
+from triage.core.config import JUDGE_MODEL
 
 JUDGE_INSTRUCTIONS = """You independently rate the seriousness of the adverse event in one sentence from a medical case report.
 Judge only from the sentence. Never use outside knowledge about the drug.

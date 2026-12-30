@@ -19,5 +19,5 @@
 
 ## Files
 
-- `notebooks/08_review_workflow.ipynb`: the run on real cases
+- `notebooks/03_ingestion.ipynb` (review workflow section): the run on real cases
 - `tests/test_review_graph.py`: the tests

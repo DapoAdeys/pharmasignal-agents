@@ -1,8 +1,8 @@
 import sqlite3
 import tempfile
-import triage.tools as tools
+import triage.agent.tools as tools
 from pathlib import Path
-from triage import tools
+from triage.agent import tools
 
 def test_search_finds_case_ignoring_capitals():
     cases = tools.search_drug_effects.invoke({"drug_name": "Methotrexate", "effect": "anaphyla"})

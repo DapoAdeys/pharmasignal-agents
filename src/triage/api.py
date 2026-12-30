@@ -5,9 +5,9 @@ from fastapi import FastAPI, HTTPException
 from langgraph.types import Command
 from pydantic import BaseModel, Field
 
-from triage.tools import (MAX_CASES, OrganSystem, case_summary, get_sentence,
+from triage.agent.tools import (MAX_CASES, OrganSystem, case_summary, get_sentence,
                           list_priority_cases, search_drug_effects)
-from triage.tracing import traced
+from triage.core.tracing import traced
 
 app = FastAPI(title="PharmaSignal")
 
@@ -21,7 +21,7 @@ class Decision(BaseModel):
     message: str = ""
 
 def get_agent():
-    from triage.agents.analyst import agent
+    from triage.agent.agents.analyst import agent
     return agent
 
 def reply(result, thread_id):

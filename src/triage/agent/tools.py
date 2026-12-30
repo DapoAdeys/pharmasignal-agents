@@ -3,8 +3,8 @@ import pandas as pd
 import sqlite3
 from typing import Literal
 from langchain.tools import tool
-from triage.chains.reader import OrganSystem
-from triage.config import RESULTS_PATH, REVIEWS_PATH
+from triage.agent.chains.reader import OrganSystem
+from triage.core.config import RESULTS_PATH, REVIEWS_PATH
 
 MAX_CASES = 10
 

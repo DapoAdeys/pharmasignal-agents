@@ -77,9 +77,9 @@ The analyst agent was tested on tool choice, id validity, the approval pause bef
 The review workflow (LangGraph) sends unreviewed serious or unknown adverse events to a human reviewer, pauses until a decision is given, and records it. It was tested on the routing rule, on four real cases, and on a pause-and-record run.
 
 **Details**
-- [Reader evaluation](evals/evals/reports/reader_results.md.md): method, samples, pass marks, results and limits of the adverse-event reader
-- [Agent tests](evals/evals/reports/agent_results.md.md): tool choice, id validity, review approval, questions on new rows, and the `get_sentence` fix
-- [Review workflow tests](evals/workflow_resuevals/reports/workflow_results.mdlts.md): routing rule, end-to-end runs, pause and recorded decision
+- [Reader evaluation](evals/reports/reader_results.md): method, samples, pass marks, results and limits of the adverse-event reader
+- [Agent tests](evals/reports/agent_results.md): tool choice, id validity, review approval, questions on new rows, and the `get_sentence` fix
+- [Review workflow tests](evals/reports/workflow_results.md): routing rule, end-to-end runs, pause and recorded decision
 - [Seriousness rules](docs/seriousness_rules.md): what "serious" means for the reader, based on FDA categories
 - [Raw results](evals/results/): the saved answers behind the numbers
 

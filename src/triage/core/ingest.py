@@ -2,7 +2,7 @@ import hashlib
 from pathlib import Path
 import pandas as pd
 
-from triage.chains.reader import reader_chain
+from triage.agent.chains.reader import reader_chain
 
 
 def make_id(text):
@@ -13,7 +13,10 @@ def ingest(texts, results_path):
     """Run the reader on texts not yet in the results file, append the new rows, and return how many were added."""
     results_path = Path(results_path)
     done_ids = set(pd.read_csv(results_path)["id"]) if results_path.exists() else set()
-    new_texts = [text for text in dict.fromkeys(texts) if make_id(text) not in done_ids]
+    unique_texts = {}
+    for text in texts:
+        unique_texts.setdefault(make_id(text), text)  # the id ignores outer whitespace; keep the first version
+    new_texts = [text for text_id, text in unique_texts.items() if text_id not in done_ids]
     if not new_texts:
         return 0
     answers = reader_chain.batch([{"sentence": text} for text in new_texts], config={"max_concurrency": 2}, return_exceptions=True)

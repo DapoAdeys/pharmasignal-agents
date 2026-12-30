@@ -1,6 +1,6 @@
 # Seriousness rules
 
-The reader rates each adverse event as `serious`, `not_serious`, `unknown`, or `not_applicable` (no event). The exact wording sent to the model is `READER_INSTRUCTIONS` in `src/triage/chains/reader.py`. This page explains the reasoning.
+The reader rates each adverse event as `serious`, `not_serious`, `unknown`, or `not_applicable` (no event). The exact wording sent to the model is `READER_INSTRUCTIONS` in `src/triage/agent/chains/reader.py`. This page explains the reasoning.
 
 Source: FDA categories of a serious adverse event: https://www.fda.gov/safety/reporting-serious-problems-fda/what-serious-adverse-event
 
