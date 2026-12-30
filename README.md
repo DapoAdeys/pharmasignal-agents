@@ -90,4 +90,12 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-Create a `.env` file with the variables listed in `.env.example`, then run the notebooks in order.
+Create a `.env` file with the variables listed in `.env.example`, and add this line:
+
+```
+RESULTS_PATH=evals/results/reader/sample_a_b_100_judged.csv
+```
+
+It is needed because the code looks for the judged results in `outputs/` by default, and that folder is not committed. The relative path works when you run from the project root (tests, API). Notebooks usually run from `notebooks/`, so use the full path to the file there.
+
+Then run the notebooks in order.
