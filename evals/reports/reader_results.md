@@ -18,7 +18,7 @@ The reader flags whether a sentence reports an adverse drug event, checked again
 
 ## Seriousness judge
 
-A second model (gpt-6-sol, one tier above the reader's Luna; not Astra, too costly) rated the 62 adverse-event rows independently, as a chain with one call per row. Results: `outputs/eval/sample_a_b_100_judged.csv`. A Luna comparison and a different vendor were considered and not run. The reader prompt was left unchanged; rule gap for future work: predictions and animal studies rated serious.
+A second model (gpt-6-sol, one tier above the reader's Luna; not Astra, too costly) rated the 62 adverse-event rows independently, as a chain with one call per row. Results: `evals/results/reader/sample_a_b_100_judged.csv`. A Luna comparison and a different vendor were considered and not run. The reader prompt was left unchanged; rule gap for future work: predictions and animal studies rated serious.
 
 Agreement by reader rating: serious 24/29, unknown 26/29, not_serious 4/4; overall 54/62 (87%). The 8 disagreements: 5 reader serious / judge unknown, 2 reader unknown / judge serious, 1 reader unknown / judge not_serious.
 
