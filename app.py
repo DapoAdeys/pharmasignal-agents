@@ -69,7 +69,7 @@ def new_conversation():
     st.session_state.pending = None
 
 
-st.set_page_config(page_title="PharmaSignal", page_icon="💊", layout="centered")
+st.set_page_config(page_title="PharmaSignal", page_icon="💊", layout="wide")
 if "thread_id" not in st.session_state:
     new_conversation()
 
@@ -110,8 +110,8 @@ with st.sidebar:
 st.subheader("Ask the agent")
 question = None
 if not st.session_state.messages:
-    for column, example in zip(st.columns(len(EXAMPLES)), EXAMPLES):
-        if column.button(example):
+    for example in EXAMPLES:  # stacked, so each question shows in full
+        if st.button(example):
             question = example
 # No new question while a save is waiting for approval
 question = st.chat_input("Ask about the processed cases", max_chars=500, disabled=bool(st.session_state.pending)) or question
