@@ -88,7 +88,10 @@ The review workflow (LangGraph) sends unreviewed serious or unknown adverse even
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
+pip install -e .
 ```
+
+The last command makes the `triage` package in `src/` importable from the notebooks and tests.
 
 Create a `.env` file with the variables listed in `.env.example`, and add this line:
 
