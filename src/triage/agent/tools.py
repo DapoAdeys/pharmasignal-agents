@@ -83,6 +83,7 @@ def record_review_decision(sentence_id: int, decision: Literal["confirmed_seriou
     """Save a reviewer's decision on one case. Use only when the user asks to record it."""
     if sentence_id not in eval_results.index:
         return f"No case found with id: {sentence_id}."
+    REVIEWS_PATH.parent.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(REVIEWS_PATH) as database:
         database.execute("CREATE TABLE IF NOT EXISTS reviews (sentence_id INTEGER, decision TEXT, note TEXT, reviewed_at TEXT DEFAULT CURRENT_TIMESTAMP)")
         database.execute("INSERT INTO reviews (sentence_id, decision, note) VALUES (?, ?, ?)", (sentence_id, decision, note))

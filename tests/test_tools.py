@@ -27,6 +27,11 @@ def test_review_is_saved(tmp_path, monkeypatch):
     rows = tools.sqlite3.connect(tools.REVIEWS_PATH).execute("SELECT sentence_id FROM reviews").fetchall()
     assert rows == [(3458,)]    
 
+def test_review_is_saved_when_the_folder_is_missing(tmp_path, monkeypatch):
+    monkeypatch.setattr(tools, "REVIEWS_PATH", tmp_path / "outputs" / "reviews.db")
+    tools.record_review_decision.invoke({"sentence_id": 3458, "decision": "confirmed_serious"})
+    assert tools.load_decisions() == {3458: "confirmed_serious"}
+
 def test_case_summary_counts_add_up():
     summary = tools.case_summary.invoke({})
     levels = summary["by_seriousness"].values()
