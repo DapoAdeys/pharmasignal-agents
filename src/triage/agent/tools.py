@@ -11,7 +11,9 @@ MAX_CASES = 10
 LIST_COLUMNS = ["drug_names", "harmful_effects", "organ_systems"]
 CASE_COLUMNS = ["drug_names", "harmful_effects", "seriousness", "organ_systems", "evidence_quote"]
 
-eval_results = pd.read_csv(RESULTS_PATH, index_col="id", converters={column: ast.literal_eval for column in LIST_COLUMNS})
+# Read the judge columns as text: with no adverse events they are empty and would load as numbers
+JUDGE_TYPES = {"judge_seriousness": str, "judge_reason": str}
+eval_results = pd.read_csv(RESULTS_PATH, index_col="id", converters={column: ast.literal_eval for column in LIST_COLUMNS}, dtype=JUDGE_TYPES)
 
 def final_seriousness(reader, judge):
     if reader == "serious" or judge == "serious":

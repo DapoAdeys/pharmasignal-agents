@@ -1,3 +1,4 @@
+import runpy
 import sqlite3
 import tempfile
 import triage.agent.tools as tools
@@ -39,3 +40,16 @@ def test_case_summary_counts_add_up():
 def test_second_rating_applies():
     assert tools.eval_results.loc[3426, "seriousness"] == "serious"
     assert tools.eval_results.loc[11406, "caveat"] != ""
+
+def test_results_without_adverse_events_load(tmp_path, monkeypatch):
+    results_path = tmp_path / "results.csv"
+    results_path.write_text(
+        "id,text,is_adverse_event,drug_names,harmful_effects,seriousness,evidence_quote,organ_systems,judge_seriousness,judge_reason,seriousness_agrees\n"
+        "1,Nothing happened.,False,[],[],not_applicable,Nothing,[],,,\n")
+    monkeypatch.setattr("triage.core.config.RESULTS_PATH", results_path)
+    monkeypatch.setattr("triage.core.config.REVIEWS_PATH", tmp_path / "reviews.db")
+    fresh = runpy.run_path(tools.__file__)  # a separate copy, so the shared tools module keeps its data
+    assert fresh["case_summary"].invoke({})["adverse_events"] == 0
+    assert fresh["get_sentence"].invoke({"sentence_id": 1})["seriousness"] == "not_applicable"
+    assert fresh["list_priority_cases"].invoke({"seriousness": "serious"}) == "No matching case found in this data."
+    assert fresh["search_drug_effects"].invoke({"drug_name": "x"}) == "No matching case found in this data."
