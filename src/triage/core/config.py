@@ -16,6 +16,6 @@ def data_path(*parts) -> Path:
 def output_path(*parts) -> Path:
     return OUTPUTS_DIR.joinpath(*parts)
 
-# A relative RESULTS_PATH is read from the project root, so it works from any folder
-RESULTS_PATH = ROOT / os.getenv("RESULTS_PATH", output_path("eval", "sample_a_b_100_judged.csv"))
+# Defaults to the committed results; a relative RESULTS_PATH is read from the project root
+RESULTS_PATH = ROOT / os.getenv("RESULTS_PATH", "evals/results/reader/sample_a_b_100_judged.csv")
 REVIEWS_PATH = Path(os.getenv("REVIEWS_PATH", output_path("reviews.db")))
