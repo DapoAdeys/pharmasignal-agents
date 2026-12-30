@@ -83,6 +83,9 @@ The review workflow (LangGraph) sends unreviewed serious or unknown adverse even
 - [Seriousness rules](docs/seriousness_rules.md): what "serious" means for the reader, based on FDA categories
 - [Raw results](evals/results/): the saved answers behind the numbers
 
+## Processing new sentences
+`run_pipeline(texts)` in `src/triage/pipeline.py` takes new sentences through every step: drop blanks, skip sentences already processed, read, judge, save. New cases go to `outputs/pipeline/`, so the published results above never change. It calls paid models, so it is run by hand and has no API route. It has been tested with fake models only.
+
 ## Setup
 ```bash
 python -m venv .venv
@@ -93,12 +96,6 @@ pip install -e .
 
 The last command makes the `triage` package in `src/` importable from the notebooks and tests.
 
-Create a `.env` file with the variables listed in `.env.example`, and add this line:
+Create a `.env` file with the variables listed in `.env.example`, then run the notebooks in order.
 
-```
-RESULTS_PATH=evals/results/reader/sample_a_b_100_judged.csv
-```
-
-It is needed because the code looks for the judged results in `outputs/` by default, and that folder is not committed. A relative path is read from the project root, so the same line works for the tests, the API and the notebooks.
-
-Then run the notebooks in order.
+The tools, agent and API read the committed results in `evals/results/reader/`. To use another results file, set `RESULTS_PATH` in `.env`; a relative path is read from the project root.
