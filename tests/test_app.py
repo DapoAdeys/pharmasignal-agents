@@ -10,7 +10,7 @@ SUMMARY = {"sentences_processed": 3, "adverse_events": 2,
 CASE = {"text": "Made-up sentence.", "seriousness": "serious", "drug_names": ["drug"],
         "harmful_effects": ["effect"], "evidence_quote": "quote", "review_decision": None,
         "caveat": "The two ratings differ: serious vs unknown. Made-up reason."}
-NOTE = "Other rating: outcome not stated. Made-up reason."
+NOTE = "**Assessment note:** Made-up reason."
 PENDING = {"status": "needs_approval", "pending": {"action_requests": [
     {"name": "record_review_decision", "args": {"sentence_id": 1, "decision": "confirmed_serious"}}]}}
 
@@ -41,25 +41,26 @@ def test_question_shows_the_answer(api):
     page.chat_input[0].set_value("How many?").run()
     assert not page.exception
     assert page.chat_message[-1].markdown[0].value == "fake answer"
-    heading, table = [m.value for m in page.chat_message[-1].markdown[1:3]]
-    assert heading == "**Serious** (1 shown)"
-    assert f"| 1 | drug | effect | quote | {NOTE} |" in table
-    assert "Review" not in table and "Seriousness" not in table
+    table = page.chat_message[-1].markdown[1].value
+    assert "| 1 | Probably serious | drug | effect | quote |" in table
+    assert "Review" not in table and "reason" not in table
     assert page.metric[0].label == "Evaluated sentences"
     assert "case_summary()" in page.chat_message[-1].caption[0].value
     assert page.sidebar.info[0].value == NOTE
 
 
-def test_levels_get_separate_tables_and_review_appears_once_decided(api):
+def test_one_table_labels_each_case_and_review_appears_once_decided(api):
     _, replies = api
-    replies["/ask"] = {"status": "answered", "answer": "two levels", "tools": [], "case_ids": [1, 2]}
-    replies["/cases/2"] = {**CASE, "seriousness": "unknown", "review_decision": "not_serious", "caveat": ""}
+    replies["/ask"] = {"status": "answered", "answer": "three cases", "tools": [], "case_ids": [1, 2, 3]}
+    replies["/cases/1"] = {**CASE, "seriousness": "unknown", "caveat": ""}
+    replies["/cases/2"] = {**CASE, "review_decision": "not_serious"}
+    replies["/cases/3"] = {**CASE, "caveat": ""}
     page = AppTest.from_file(APP).run()
     page.chat_input[0].set_value("Which need review?").run()
-    shown = [m.value for m in page.chat_message[-1].markdown[1:]]
-    assert [shown[0], shown[2]] == ["**Serious** (1 shown)", "**Outcome not stated** (1 shown)"]
-    assert "| Review |" not in shown[1] and "| Review |" in shown[3]
-    assert "| 2 | drug | effect | not_serious | quote | — |" in shown[3]
+    rows = page.chat_message[-1].markdown[1].value.splitlines()
+    assert "| Review |" in rows[0]
+    assert [row.split(" | ")[:2] for row in rows[2:]] == [
+        ["| 3", "Serious"], ["| 2", "Probably serious"], ["| 1", "Insufficient information"]]
 
 
 @pytest.mark.parametrize("label, decision", [("Approve", "approve"), ("Reject", "reject")])

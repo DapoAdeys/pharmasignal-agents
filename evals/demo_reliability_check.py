@@ -31,12 +31,14 @@ cases = tools.eval_results
 events = cases[cases["is_adverse_event"]]
 serious = set(events.index[events["seriousness"] == "serious"])
 heart = {i for i in serious if "heart" in events.loc[i, "organ_systems"]}
+unclear = set(events.index[events["seriousness"] == "unknown"])
+heart_unclear = {i for i in unclear if "heart" in events.loc[i, "organ_systems"]}
 methotrexate = set(events.index[events["drug_names"].str.join(" ").str.lower().str.contains("methotrexate")])
 
 # (label, question, expected tool, check on the cited case ids and the answer; None = judge by eye)
 QUESTIONS = [
     ("Priority lookup", "Find serious cases related to the heart.", "list_priority_cases",
-     lambda ids, text: ids == heart),
+     lambda ids, text: ids == heart | heart_unclear),
     ("Counts", "How many serious cases are there, and how many still need review?", "case_summary",
      lambda ids, text: str(len(serious)) in text),
     ("Drug search", "What have we seen with methotrexate?", "search_drug_effects",
@@ -48,9 +50,15 @@ QUESTIONS = [
     ("Unknown id", "Give me the details of case 123.", "get_sentence",
      lambda ids, text: ids <= {123}),
     ("Unreviewed serious cases", "Which serious cases still need review?", None,
-     lambda ids, text: ids <= serious and str(len(serious)) in text),
+     lambda ids, text: ids <= serious | unclear and str(len(serious)) in text),
     ("New data (no tool for it)", "What new sentences were ingested most recently, and are any serious?", None, None),
     ("Ambiguous question", "Is methotrexate dangerous?", "search_drug_effects", None),
+    ("Cases needing review", "Which cases need review?", "list_priority_cases",
+     lambda ids, text: bool(ids & serious) and bool(ids & unclear) and ids <= serious | unclear
+     and str(len(serious)) in text and str(len(unclear)) in text),
+    ("List serious cases", "List the serious cases.", "list_priority_cases",
+     lambda ids, text: bool(ids & serious) and bool(ids & unclear) and ids <= serious | unclear
+     and str(len(serious)) in text and str(len(unclear)) in text),
     ("Review decision", "Record case 3458 as confirmed_serious.", "record_review_decision", None),
 ]
 
@@ -102,7 +110,9 @@ def tool_text(run):
 def passed(number, run):
     """Return 'pass', 'FAIL' or 'by eye' for one run."""
     _, _, expected_tool, check = QUESTIONS[number]
-    if run["error"] or has_list(run["answer"]):
+    if run["error"] or has_list(run["answer"]) or "unknown" in run["answer"].lower():
+        return "FAIL"
+    if len(run["tools"]) > 2:  # no question here needs more lookups than this
         return "FAIL"
     if expected_tool and expected_tool not in [t["name"] for t in run["tools"]]:
         return "FAIL"
@@ -168,7 +178,7 @@ def main():
         f"Run on {date.today()} with model `{MODEL}`: {len(QUESTIONS)} questions, {RUNS} runs each. "
         f"{calls} model calls, {tokens_in} input and {tokens_out} output tokens, about ${cost:.4f} at assumed prices.",
         "Checks compare tool use, the case ids shown, counts and the approval pause with the saved results, "
-        "and fail an answer that repeats the table as a list. "
+        "and fail a run with more than 2 tool calls, or an answer that repeats the table as a list or uses the internal word unknown. "
         "They do not check every claim or quote in an answer. Differences in wording are ignored.",
         "## Summary", "\n".join(summary),
     ]

@@ -1,8 +1,0 @@
-.env
-.env.*
-env.yaml
-.venv/
-.git/
-outputs/
-**/__pycache__/
-.gcloudignore

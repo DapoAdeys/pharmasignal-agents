@@ -22,8 +22,17 @@ Built with LangChain: a prompt, a chat model and a validated output schema.
 | `is_adverse_event` | Whether a drug is said or suggested to have harmed a patient |
 | `drug_names` | Drugs named in the sentence |
 | `harmful_effects` | Harmful effects named in the sentence |
-| `seriousness` | `serious`, `not_serious`, `unknown` (the page says "Outcome not stated") or `not_applicable` |
+| `seriousness` | `serious`, `not_serious`, `unknown` or `not_applicable` |
 | `evidence_quote` | Words that justify the assessment |
+
+A second chain, the judge, rates seriousness again. The page combines the two ratings:
+
+| Shown as | Meaning |
+|---|---|
+| Serious | Both rated it serious |
+| Probably serious | One rated it serious; treat as serious until a reviewer confirms |
+| Insufficient information | Neither rated it serious, and at least one could not tell from the sentence |
+| Not serious | Rated as not serious |
 
 ## Data
 [ADE Corpus v2](https://huggingface.co/datasets/ade-benchmark-corpus/ade_corpus_v2), classification subset: sentences from medical case reports, labelled as related or unrelated to an adverse drug event.
@@ -65,7 +74,7 @@ When the Langfuse keys are set, agent runs through the API are traced: the quest
 
 A **missed event** (a real adverse event the reader did not flag) is the costly error, so flagged cases are meant for human review. Across evaluation and ingestion there was 1 miss in 75 events and 17 false alarms in 75 non-events. The dataset labels general-risk statements inconsistently, so the prompt was not tuned on the evaluation data. Seriousness and organ systems are not scored against reference labels.
 
-**Agent**: 10 questions, asked 3 times each. All 8 automatically checked questions passed every run: the expected tool, the right cases and counts, and a save that waited for approval. The other 2 are judged by reading the answers. Rejecting a save was not part of this run.
+**Agent**: 12 questions, asked 3 times each. All 10 automatically checked questions passed every run: the expected tool, the right cases and counts, and a save that waited for approval. The other 2 are judged by reading the answers. Rejecting a save was not part of this run.
 
 **Review workflow** (LangGraph): sends unreviewed serious or unknown adverse events to a human reviewer, pauses until a decision is given, and records it. It was tested on the routing rule, on four real cases, and on a pause-and-record run.
 
@@ -93,7 +102,7 @@ uvicorn triage.api:app
 ```bash
 streamlit run app.py
 ```
-The page opens at http://localhost:8501. It shows case counts, a chat with the agent, tables of the cases found, approval buttons for saving a review, and a case lookup. Asking the agent a question calls a paid model with your key.
+The page opens at http://localhost:8501. It shows case counts, a chat with the agent, a table of the cases found, approval buttons for saving a review, and a case lookup. Asking the agent a question calls a paid model with your key.
 
 `Streamlit page -> FastAPI -> agent -> saved results`
 
@@ -114,7 +123,7 @@ http://127.0.0.1:8000/docs lists each route and lets you try it.
 | `POST /resume` | Approve or reject a pending review decision | Yes |
 
 ## Deployment
-The `Dockerfile` runs the page and the API in one container on Cloud Run; only the page is public. There is no login, so anyone with the link can use the model key and approve reviews, and saved reviews are lost when the container restarts. It is a demo setup, not a production one.
+The `Dockerfile` and `deploy/start.sh` run the page and the API in one container on Cloud Run; only the page is public. There is no login, so anyone with the link can use the model key and approve reviews, and saved reviews are lost when the container restarts. It is a demo setup, not a production one.
 
 ## Processing new sentences
 `run_pipeline(texts)` in `src/triage/pipeline.py` takes new sentences through every step: drop blanks, skip sentences already processed, read, judge, save. New cases go to `outputs/pipeline/`, so the published results above never change. It calls paid models, so it is run by hand and has no API route. It has been tested with fake models only.

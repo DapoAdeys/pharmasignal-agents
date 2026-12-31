@@ -8,13 +8,16 @@ import streamlit as st
 
 API_URL = os.getenv("API_URL", "http://127.0.0.1:8000")
 EXAMPLES = [
+    "Which cases need review?",
     "What have we seen with methotrexate?",
     "Find serious cases related to the heart.",
     "Record case 3458 as confirmed_serious.",
 ]
-# The words shown on the page. The saved data and the API keep the values on the left.
-LABELS = {"serious": "Serious", "unknown": "Outcome not stated", "not_serious": "Not serious",
-          "not_applicable": "No adverse event"}
+# What the reviewer reads, in the order the table shows it
+ASSESSMENTS = ["Serious", "Probably serious", "Insufficient information", "Not serious", "No adverse event"]
+KEY = ("**Serious:** meets a criterion for a serious event. "
+       "**Probably serious:** treat as serious until a reviewer confirms. "
+       "**Insufficient information:** the report does not say enough to decide.")
 
 
 def call_api(method, path, **kwargs):
@@ -42,51 +45,50 @@ def add_reply(data, error):
         st.session_state.messages.append(("assistant", data["answer"], data["tools"], data["case_ids"]))
 
 
-def label(seriousness):
-    return LABELS.get(seriousness, seriousness)
+def assessment(case):
+    """Name a case's seriousness. A caveat means only one of the two ratings was serious."""
+    if case["seriousness"] == "serious":
+        return "Probably serious" if case["caveat"] else "Serious"
+    return {"unknown": "Insufficient information", "not_serious": "Not serious"}.get(case["seriousness"], "No adverse event")
 
 
-def short_note(case):
-    """Shorten the caveat to the other rating and the reason for it."""
-    found = re.match(r"The two ratings differ: (\w+) vs (\w+)\.\s*", case["caveat"])
-    if not found:
-        return case["caveat"]
-    other = next(rating for rating in found.groups() if rating != case["seriousness"])
-    return f"Other rating: {label(other).lower()}. {case['caveat'][found.end():]}".strip()
+def assessment_note(case):
+    """Return the reason given in the caveat, without the two ratings."""
+    return re.sub(r"^The two ratings differ: \w+ vs \w+\.\s*", "", case["caveat"])
 
 
 def cell(value):
     return " ".join(str(value).split()).replace("|", "/") or "—"
 
 
-def case_table(cases):
-    """Draw one table. The Review column appears only once a case has a decision."""
-    reviewed = any(case["review_decision"] for _, case in cases)
-    headers = ["Case", "Drugs", "Harmful effects", *(["Review"] if reviewed else []), "Evidence quote", "Note"]
+def show_cases(ids):
+    """Show the cases the agent's tools found in one table, up to 10 for each seriousness level."""
+    shown, levels, found = [], {}, 0
+    for case_id in ids:
+        case, error = call_api("GET", f"/cases/{case_id}")
+        if error:
+            continue
+        found += 1
+        levels[case["seriousness"]] = levels.get(case["seriousness"], 0) + 1
+        if levels[case["seriousness"]] <= 10:
+            shown.append((case_id, case))
+    if not shown:
+        return
+    shown.sort(key=lambda item: ASSESSMENTS.index(assessment(item[1])))
+    reviewed = any(case["review_decision"] for _, case in shown)  # the Review column waits for a decision
+    headers = ["Case", "Assessment", "Drugs", "Harmful effects", *(["Review"] if reviewed else []), "Evidence quote"]
     lines = ["| " + " | ".join(headers) + " |", "|" + "---|" * len(headers)]
-    for case_id, case in cases:
+    for case_id, case in shown:
         review = [case["review_decision"] or "not reviewed"] if reviewed else []
-        cells = [case_id, ", ".join(case["drug_names"]), ", ".join(case["harmful_effects"]),
-                 *review, case["evidence_quote"], short_note(case)]
+        cells = [case_id, assessment(case), ", ".join(case["drug_names"]), ", ".join(case["harmful_effects"]),
+                 *review, case["evidence_quote"]]
         lines.append("| " + " | ".join(cell(value) for value in cells) + " |")
     if not reviewed:
         st.caption("None reviewed yet.")
     st.markdown("\n".join(lines))
-
-
-def show_cases(ids):
-    """Show the cases the agent's tools found, one table for each seriousness level."""
-    groups = {level: [] for level in LABELS}
-    for case_id in ids[:10]:
-        case, error = call_api("GET", f"/cases/{case_id}")
-        if not error:
-            groups.setdefault(case["seriousness"], []).append((case_id, case))
-    for level, cases in groups.items():
-        if cases:
-            st.markdown(f"**{label(level)}** ({len(cases)} shown)")
-            case_table(cases)
-    if len(ids) > 10:
-        st.caption(f"Showing 10 of {len(ids)} cases.")
+    st.caption(KEY)
+    if len(shown) < found:
+        st.caption(f"Showing {len(shown)} of {found} cases.")
 
 
 def show_message(role, text, tools, case_ids=()):
@@ -132,9 +134,9 @@ with st.sidebar:
         st.warning(error)
     else:
         st.write(case["text"])
-        st.markdown(f"**Seriousness:** {label(case['seriousness'])}")
+        st.markdown(f"**Assessment:** {assessment(case)}")
         if case["caveat"]:
-            st.info(short_note(case))
+            st.info(f"**Assessment note:** {assessment_note(case)}")
         st.markdown(f"**Drugs:** {', '.join(case['drug_names']) or 'none'}")
         st.markdown(f"**Harmful effects:** {', '.join(case['harmful_effects']) or 'none'}")
         st.markdown(f"**Evidence:** {case['evidence_quote']}")
