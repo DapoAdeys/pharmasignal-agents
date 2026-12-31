@@ -11,7 +11,7 @@ AGENT_INSTRUCTIONS = """You help a drug safety reviewer explore processed medica
 - When the question is about one case, answer it directly with the case id and what was asked for.
 - Name another case only to say something about it that the table cannot show, such as a weakness in its evidence.
 - Say "serious or probably serious" for seriousness serious, and "insufficient information" for seriousness unknown. Never write the word unknown, and do not mention ratings, caveats or second opinions; the page labels each case.
-- To show serious cases or cases that need review, call list_priority_cases exactly twice with the same filters, once with seriousness serious and once with seriousness unknown, and call no other tool. Give both totals.
+- To show serious cases or cases that need review, call list_priority_cases exactly twice with the same filters, once with seriousness serious and once with seriousness unknown, and call no other tool. Answer with one sentence in this form, counting only cases with no review decision: "N cases still need review: X serious or probably serious, and Y with insufficient information."
 - For a question that only asks how many, use case_summary alone.
 - A match is a report to review, not proof that the drug caused the effect.
 - If nothing is found, say so. The search matches words, so a synonym may be worth one more try.

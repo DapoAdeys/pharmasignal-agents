@@ -1,4 +1,5 @@
 import json
+import sqlite3
 from typing import Literal
 from uuid import uuid4
 
@@ -6,6 +7,7 @@ from fastapi import FastAPI, HTTPException
 from langgraph.types import Command
 from pydantic import BaseModel, Field
 
+from triage.agent import tools
 from triage.agent.tools import (MAX_CASES, OrganSystem, case_summary, eval_results,
                                 get_sentence, list_priority_cases, search_drug_effects)
 from triage.core.tracing import flush_traces, traced
@@ -75,6 +77,17 @@ def search_cases(drug_name: str = "", effect: str = ""):
     if not drug_name and not effect:
         raise HTTPException(status_code=422, detail="Give a drug_name or an effect.")
     return search_drug_effects.invoke({"drug_name": drug_name, "effect": effect})
+
+@app.get("/reviews")
+def read_reviews():
+    """Return the latest decision for each reviewed case, newest first."""
+    if not tools.REVIEWS_PATH.exists():
+        return []
+    database = sqlite3.connect(tools.REVIEWS_PATH)
+    rows = database.execute("SELECT sentence_id, decision, note, reviewed_at FROM reviews ORDER BY rowid").fetchall()
+    database.close()
+    latest = {row[0]: dict(zip(("id", "decision", "note", "reviewed_at"), row)) for row in rows}
+    return sorted(latest.values(), key=lambda review: review["reviewed_at"], reverse=True)
 
 @app.get("/summary")
 def read_summary():

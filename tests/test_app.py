@@ -19,7 +19,7 @@ PENDING = {"status": "needs_approval", "pending": {"action_requests": [
 def api(monkeypatch):
     """Replace the HTTP calls with fixed replies and log what the page sends."""
     sent = []
-    replies = {"/summary": SUMMARY, "/ask": {"status": "answered", "answer": "fake answer", "case_ids": [1],
+    replies = {"/summary": SUMMARY, "/reviews": [], "/ask": {"status": "answered", "answer": "fake answer", "case_ids": [1],
                         "tools": [{"name": "case_summary", "args": {}}]},
                "/resume": {"status": "answered", "answer": "saved", "tools": [], "case_ids": []}}
 
@@ -71,10 +71,20 @@ def test_save_waits_for_a_human_decision(api, label, decision):
     page.chat_input[0].set_value("Record case 1.").run()
     assert page.chat_input[0].disabled
     assert "/resume" not in [path for path, _ in sent]
+    card = [m.value for m in page.markdown]
+    assert "**Evidence quote:** quote" in card and "**Decision to save:** Confirmed serious" in card
     button(page, label).click().run()
     resumed = [body for path, body in sent if path == "/resume"]
     assert [body["decision"] for body in resumed] == [decision]
     assert not page.chat_input[0].disabled
+
+
+def test_reviewed_cases_are_listed(api):
+    _, replies = api
+    replies["/reviews"] = [{"id": 1, "decision": "not_serious", "note": "", "reviewed_at": "2026-01-01 10:00:00"}]
+    page = AppTest.from_file(APP).run()
+    assert page.expander[0].label == "Reviewed cases (1)"
+    assert "| 1 | Not serious | — | 2026-01-01 10:00:00 |" in page.expander[0].markdown[0].value
 
 
 def test_api_not_running_is_explained(monkeypatch):

@@ -102,7 +102,7 @@ uvicorn triage.api:app
 ```bash
 streamlit run app.py
 ```
-The page opens at http://localhost:8501. It shows case counts, a chat with the agent, a table of the cases found, approval buttons for saving a review, and a case lookup. Asking the agent a question calls a paid model with your key.
+The page opens at http://localhost:8501. It shows case counts, a chat with the agent, a table of the cases found, approval buttons for saving a review, the reviewed cases, and a case lookup. Asking the agent a question calls a paid model with your key.
 
 `Streamlit page -> FastAPI -> agent -> saved results`
 
@@ -119,6 +119,7 @@ http://127.0.0.1:8000/docs lists each route and lets you try it.
 | `GET /cases` | List by seriousness or organ system | No |
 | `GET /search` | Search by drug or effect | No |
 | `GET /summary` | Case counts | No |
+| `GET /reviews` | Latest decision for each reviewed case | No |
 | `POST /ask` | Ask the agent a question | Yes |
 | `POST /resume` | Approve or reject a pending review decision | Yes |
 

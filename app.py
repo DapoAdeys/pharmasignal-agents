@@ -9,8 +9,7 @@ import streamlit as st
 API_URL = os.getenv("API_URL", "http://127.0.0.1:8000")
 EXAMPLES = [
     "Which cases need review?",
-    "What have we seen with methotrexate?",
-    "Find serious cases related to the heart.",
+    "Which heart cases need review?",
     "Record case 3458 as confirmed_serious.",
 ]
 # What the reviewer reads, in the order the table shows it
@@ -18,6 +17,8 @@ ASSESSMENTS = ["Serious", "Probably serious", "Insufficient information", "Not s
 KEY = ("**Serious:** meets a criterion for a serious event. "
        "**Probably serious:** treat as serious until a reviewer confirms. "
        "**Insufficient information:** the report does not say enough to decide.")
+DECISIONS = {"confirmed_serious": "Confirmed serious", "not_serious": "Not serious",
+             "needs_more_information": "Needs more information"}
 
 
 def call_api(method, path, **kwargs):
@@ -57,12 +58,16 @@ def assessment_note(case):
     return re.sub(r"^The two ratings differ: \w+ vs \w+\.\s*", "", case["caveat"])
 
 
+def decision_name(decision):
+    return DECISIONS.get(decision, decision) if decision else "not reviewed"
+
+
 def cell(value):
     return " ".join(str(value).split()).replace("|", "/") or "—"
 
 
 def show_cases(ids):
-    """Show the cases the agent's tools found in one table, up to 10 for each seriousness level."""
+    """Show the cases the agent's tools found in one table, up to 5 for each seriousness level."""
     shown, levels, found = [], {}, 0
     for case_id in ids:
         case, error = call_api("GET", f"/cases/{case_id}")
@@ -70,7 +75,7 @@ def show_cases(ids):
             continue
         found += 1
         levels[case["seriousness"]] = levels.get(case["seriousness"], 0) + 1
-        if levels[case["seriousness"]] <= 10:
+        if levels[case["seriousness"]] <= 5:
             shown.append((case_id, case))
     if not shown:
         return
@@ -79,7 +84,7 @@ def show_cases(ids):
     headers = ["Case", "Assessment", "Drugs", "Harmful effects", *(["Review"] if reviewed else []), "Evidence quote"]
     lines = ["| " + " | ".join(headers) + " |", "|" + "---|" * len(headers)]
     for case_id, case in shown:
-        review = [case["review_decision"] or "not reviewed"] if reviewed else []
+        review = [decision_name(case["review_decision"])] if reviewed else []
         cells = [case_id, assessment(case), ", ".join(case["drug_names"]), ", ".join(case["harmful_effects"]),
                  *review, case["evidence_quote"]]
         lines.append("| " + " | ".join(cell(value) for value in cells) + " |")
@@ -88,7 +93,39 @@ def show_cases(ids):
     st.markdown("\n".join(lines))
     st.caption(KEY)
     if len(shown) < found:
-        st.caption(f"Showing {len(shown)} of {found} cases.")
+        st.caption("The table shows up to 5 cases of each kind.")
+
+
+def approval_card(args):
+    """Show the evidence next to the decision the agent wants to save."""
+    case, error = call_api("GET", f"/cases/{args['sentence_id']}")
+    with st.container(border=True):
+        st.markdown(f"**Case {args['sentence_id']}**")
+        if error:
+            st.warning(error)
+        else:
+            st.write(case["text"])
+            st.markdown(f"**Assessment:** {assessment(case)}")
+            st.markdown(f"**Evidence quote:** {case['evidence_quote']}")
+        st.markdown(f"**Decision to save:** {decision_name(args['decision'])}")
+        if args.get("note"):
+            st.markdown(f"**Note:** {args['note']}")
+
+
+def show_reviews():
+    reviews, error = call_api("GET", "/reviews")
+    if error:
+        st.warning(error)
+        return
+    with st.expander(f"Reviewed cases ({len(reviews)})"):
+        if not reviews:
+            st.write("No decisions saved yet.")
+            return
+        lines = ["| Case | Decision | Note | Saved (UTC) |", "|---|---|---|---|"]
+        for review in reviews:
+            values = [review["id"], decision_name(review["decision"]), review["note"], review["reviewed_at"]]
+            lines.append("| " + " | ".join(cell(value) for value in values) + " |")
+        st.markdown("\n".join(lines))
 
 
 def show_message(role, text, tools, case_ids=()):
@@ -125,6 +162,7 @@ columns[0].metric("Evaluated sentences", summary["sentences_processed"])
 columns[1].metric("Adverse events", summary["adverse_events"])
 columns[2].metric("Serious", serious["cases"])
 columns[3].metric("Serious, not reviewed", serious["no_review_decision"])
+show_reviews()
 
 with st.sidebar:
     st.header("Case lookup")
@@ -140,16 +178,17 @@ with st.sidebar:
         st.markdown(f"**Drugs:** {', '.join(case['drug_names']) or 'none'}")
         st.markdown(f"**Harmful effects:** {', '.join(case['harmful_effects']) or 'none'}")
         st.markdown(f"**Evidence:** {case['evidence_quote']}")
-        st.markdown(f"**Review decision:** {case['review_decision'] or 'not reviewed'}")
+        st.markdown(f"**Review decision:** {decision_name(case['review_decision'])}")
     st.divider()
     st.button("New conversation", on_click=new_conversation)
 
 st.subheader("Ask the agent")
 question = None
 if not st.session_state.messages:
-    for example in EXAMPLES:  # stacked, so each question shows in full
-        if st.button(example):
-            question = example
+    with st.container(horizontal=True):  # side by side, wrapping if the window is narrow
+        for example in EXAMPLES:
+            if st.button(example):
+                question = example
 # No new question while a save is waiting for approval
 question = st.chat_input("Ask about the processed cases", max_chars=500, disabled=bool(st.session_state.pending)) or question
 
@@ -167,7 +206,7 @@ if st.session_state.pending:
     count = len(st.session_state.pending)
     st.warning(f"The agent wants to save {count} review decision(s). Nothing is saved until you approve.")
     for request in st.session_state.pending:
-        st.json(request["args"])
+        approval_card(request["args"])
     approve, reject = st.columns(2)
     decision = "approve" if approve.button("Approve" if count == 1 else f"Approve all {count}", type="primary") else "reject" if reject.button("Reject" if count == 1 else f"Reject all {count}") else None
     if decision:

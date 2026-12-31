@@ -112,5 +112,12 @@ def test_case_ids_come_from_the_latest_tool_results():
 def test_read_case_shows_when_ratings_differ():
     assert client.get("/cases/11406").json()["caveat"].startswith("The two ratings differ")
 
+def test_reviews_lists_the_latest_decision_per_case(monkeypatch, tmp_path):
+    monkeypatch.setattr(api.tools, "REVIEWS_PATH", tmp_path / "reviews.db")
+    assert client.get("/reviews").json() == []
+    for decision in ("needs_more_information", "confirmed_serious"):
+        api.tools.record_review_decision.invoke({"sentence_id": 10609, "decision": decision})
+    assert [(r["id"], r["decision"]) for r in client.get("/reviews").json()] == [(10609, "confirmed_serious")]
+
 def test_resume_rejects_bad_decision():
     assert client.post("/resume", json={"thread_id": "t1", "decision": "maybe"}).status_code == 422
