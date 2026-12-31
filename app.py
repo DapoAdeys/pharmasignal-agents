@@ -9,7 +9,7 @@ import streamlit as st
 API_URL = os.getenv("API_URL", "http://127.0.0.1:8000")
 EXAMPLES = [
     "Which cases need review?",
-    "Which heart cases need review?",
+    "Show liver side effects awaiting review.",
     "Record case 3458 as confirmed_serious.",
 ]
 # What the reviewer reads, in the order the table shows it

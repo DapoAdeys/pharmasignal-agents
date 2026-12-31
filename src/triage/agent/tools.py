@@ -58,25 +58,37 @@ def search_drug_effects(drug_name: str = "", effect: str = "") -> list[dict] | s
     return add_review_status(matches[CASE_COLUMNS].reset_index().to_dict("records")) or "No matching case found in this data."
 
 @tool
-def list_priority_cases(seriousness: Literal["serious", "not_serious", "unknown"] | None = None, organ_system: OrganSystem | None = None, limit: int = MAX_CASES) -> list[dict] | str:
+def list_priority_cases(seriousness: Literal["serious", "not_serious", "unknown", "needs_review"] | None = None, organ_system: OrganSystem | None = None, limit: int = MAX_CASES) -> list[dict] | str:
     """List reported cases by seriousness, affected organ system, or both. Returns at most 10 cases, unreviewed first; when more cases match, a final note gives the total and the unreviewed count.
+    Use needs_review to get the serious and the unknown cases together: up to 10 of each, with a final note giving the unreviewed counts.
     A case may include second_opinion, the reason a second check rated it differently."""
     limit = max(1, min(limit, MAX_CASES))
     if not (seriousness or organ_system):
         return "Give a seriousness level, an organ system, or both."
     cases = eval_results[eval_results["is_adverse_event"]]
+    levels = ["serious", "unknown"] if seriousness == "needs_review" else [seriousness]
     if seriousness:
-        cases = cases[cases["seriousness"] == seriousness]
+        cases = cases[cases["seriousness"].isin(levels)]
     if organ_system:
         cases = cases[cases["organ_systems"].apply(lambda organs: organ_system in organs)]
     records = add_review_status(cases[CASE_COLUMNS].reset_index().to_dict("records"))
     if not records:
         return "No matching case found in this data."
+    if seriousness == "needs_review":
+        return group_for_review(records, limit)
     if limit is None or limit >= len(records):
         return records
     unreviewed = sum(record["review_decision"] is None for record in records)
     note = {"note": f"Showing {limit} of {len(records)} cases; {unreviewed} of them have no review decision yet."}
     return records[:limit] + [note]
+
+def group_for_review(records: list[dict], limit: int) -> list[dict]:
+    """Return up to limit serious and limit unknown cases, then the sentence that counts the unreviewed ones."""
+    groups = [[record for record in records if record["seriousness"] == level] for level in ("serious", "unknown")]
+    serious, unclear = (sum(record["review_decision"] is None for record in group) for group in groups)
+    note = {"note": f"{serious + unclear} cases still need review: {serious} serious or probably serious, "
+                    f"and {unclear} with insufficient information."}
+    return [record for group in groups for record in group[:limit]] + [note]
 
 @tool
 def record_review_decision(sentence_id: int, decision: Literal["confirmed_serious", "not_serious", "needs_more_information"], note: str = "") -> str:

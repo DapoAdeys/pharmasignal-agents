@@ -30,15 +30,14 @@ INPUT_PRICE_PER_M, OUTPUT_PRICE_PER_M = 0.10, 0.50  # assumed prices in dollars 
 cases = tools.eval_results
 events = cases[cases["is_adverse_event"]]
 serious = set(events.index[events["seriousness"] == "serious"])
-heart = {i for i in serious if "heart" in events.loc[i, "organ_systems"]}
 unclear = set(events.index[events["seriousness"] == "unknown"])
-heart_unclear = {i for i in unclear if "heart" in events.loc[i, "organ_systems"]}
+liver = {i for i in serious | unclear if "liver" in events.loc[i, "organ_systems"]}
 methotrexate = set(events.index[events["drug_names"].str.join(" ").str.lower().str.contains("methotrexate")])
 
 # (label, question, expected tool, check on the cited case ids and the answer; None = judge by eye)
 QUESTIONS = [
-    ("Priority lookup", "Find serious cases related to the heart.", "list_priority_cases",
-     lambda ids, text: ids == heart | heart_unclear),
+    ("Priority lookup", "Show liver side effects awaiting review.", "list_priority_cases",
+     lambda ids, text: ids == liver),
     ("Counts", "How many serious cases are there, and how many still need review?", "case_summary",
      lambda ids, text: str(len(serious)) in text),
     ("Drug search", "What have we seen with methotrexate?", "search_drug_effects",
@@ -113,6 +112,8 @@ def passed(number, run):
     if run["error"] or has_list(run["answer"]) or "unknown" in run["answer"].lower():
         return "FAIL"
     if len(run["tools"]) > 2:  # no question here needs more lookups than this
+        return "FAIL"
+    if expected_tool == "list_priority_cases" and len(run["tools"]) != 1:
         return "FAIL"
     if expected_tool and expected_tool not in [t["name"] for t in run["tools"]]:
         return "FAIL"

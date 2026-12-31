@@ -1,3 +1,4 @@
+import pytest
 import runpy
 import triage.agent.tools as tools
 
@@ -54,3 +55,26 @@ def test_results_without_adverse_events_load(tmp_path, monkeypatch):
     assert fresh["get_sentence"].invoke({"sentence_id": 1})["seriousness"] == "not_applicable"
     assert fresh["list_priority_cases"].invoke({"seriousness": "serious"}) == "No matching case found in this data."
     assert fresh["search_drug_effects"].invoke({"drug_name": "x"}) == "No matching case found in this data."
+
+
+@pytest.mark.parametrize("organ", [None, "liver"])
+def test_needs_review_returns_both_levels_with_their_counts(monkeypatch, tmp_path, organ):
+    monkeypatch.setattr(tools, "REVIEWS_PATH", tmp_path / "reviews.db")
+    events = tools.eval_results[tools.eval_results["is_adverse_event"]]
+    if organ:
+        events = events[events["organ_systems"].apply(lambda organs: organ in organs)]
+    counts = events["seriousness"].value_counts()
+    *records, note = tools.list_priority_cases.invoke({"seriousness": "needs_review", "organ_system": organ})
+    levels = [record["seriousness"] for record in records]
+    assert levels == ["serious"] * min(counts["serious"], 10) + ["unknown"] * min(counts["unknown"], 10)
+    assert note["note"] == (f"{counts['serious'] + counts['unknown']} cases still need review: "
+                            f"{counts['serious']} serious or probably serious, and {counts['unknown']} with insufficient information.")
+
+
+def test_needs_review_stops_counting_a_decided_case(monkeypatch, tmp_path):
+    monkeypatch.setattr(tools, "REVIEWS_PATH", tmp_path / "reviews.db")
+    args = {"seriousness": "needs_review", "organ_system": "liver"}
+    before = tools.list_priority_cases.invoke(args)
+    tools.record_review_decision.invoke({"sentence_id": before[0]["id"], "decision": "confirmed_serious"})
+    after = tools.list_priority_cases.invoke(args)
+    assert int(after[-1]["note"].split()[0]) == int(before[-1]["note"].split()[0]) - 1

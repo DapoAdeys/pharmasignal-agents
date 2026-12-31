@@ -47,7 +47,7 @@ An analyst agent answers a reviewer's questions about the processed cases. It re
 |---|---|
 | `get_sentence` | Show the source sentence for a case id |
 | `search_drug_effects` | Find cases by drug, effect, or both |
-| `list_priority_cases` | List cases by seriousness, organ system, or both |
+| `list_priority_cases` | List cases by seriousness, organ system, or both, including all cases that need review |
 | `case_summary` | Count cases and unreviewed cases by seriousness |
 | `record_review_decision` | Save a human reviewer's decision |
 

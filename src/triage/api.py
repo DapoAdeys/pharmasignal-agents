@@ -69,7 +69,7 @@ def read_case(case_id: int):
     return {**case, "caveat": eval_results.loc[case_id, "caveat"]}  # set when the two ratings differ
 
 @app.get("/cases")
-def read_cases(seriousness: Literal["serious", "not_serious", "unknown"] | None = None, organ_system: OrganSystem | None = None, limit: int = MAX_CASES):
+def read_cases(seriousness: Literal["serious", "not_serious", "unknown", "needs_review"] | None = None, organ_system: OrganSystem | None = None, limit: int = MAX_CASES):
     return list_priority_cases.invoke({"seriousness": seriousness, "organ_system": organ_system, "limit": limit})
 
 @app.get("/search")
