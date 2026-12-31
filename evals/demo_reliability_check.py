@@ -60,10 +60,20 @@ def cited_ids(text):
     return {int(n) for n in re.findall(r"\b\d{3,6}\b", text) if int(n) in cases.index or n == "123"}
 
 
+def shown_ids(run):
+    """Return the case ids the user sees: the table's and any written in the answer."""
+    return set(run["case_ids"]) | cited_ids(run["answer"])
+
+
+def has_list(text):
+    """Say whether an answer repeats the table as a list or a table of its own."""
+    return len(re.findall(r"^\s*(?:[-*•|]|\d+\.)\s", text, re.M)) > 1
+
+
 def run_once(question):
     """Ask through the same API route the page uses, approving a save if the agent asks."""
     client, thread_id = TestClient(app), uuid4().hex
-    run = {"paused": False, "tools": [], "answer": "", "error": "", "calls": 0, "input": 0, "output": 0}
+    run = {"paused": False, "tools": [], "answer": "", "case_ids": [], "error": "", "calls": 0, "input": 0, "output": 0}
     try:
         body = client.post("/ask", json={"question": question, "thread_id": thread_id}).raise_for_status().json()
         if body["status"] == "needs_approval":
@@ -72,6 +82,7 @@ def run_once(question):
             body = client.post("/resume", json={"thread_id": thread_id, "decision": "approve"}).raise_for_status().json()
             run["saved_after_approval"] = tools.load_decisions()
         run["tools"], run["answer"] = body.get("tools", []), body.get("answer", "")
+        run["case_ids"] = body.get("case_ids", [])
     except Exception as error:
         run["error"] = f"{type(error).__name__}: {str(error)[:200]}"
     for message in agent.get_state({"configurable": {"thread_id": thread_id}}).values.get("messages", []):
@@ -91,7 +102,7 @@ def tool_text(run):
 def passed(number, run):
     """Return 'pass', 'FAIL' or 'by eye' for one run."""
     _, _, expected_tool, check = QUESTIONS[number]
-    if run["error"]:
+    if run["error"] or has_list(run["answer"]):
         return "FAIL"
     if expected_tool and expected_tool not in [t["name"] for t in run["tools"]]:
         return "FAIL"
@@ -100,7 +111,7 @@ def passed(number, run):
         return "pass" if ok else "FAIL"
     if check is None:
         return "by eye"
-    return "pass" if check(cited_ids(run["answer"]), run["answer"]) else "FAIL"
+    return "pass" if check(shown_ids(run), run["answer"]) else "FAIL"
 
 
 def differences(runs):
@@ -108,8 +119,8 @@ def differences(runs):
     found = []
     if len({tool_text(r) for r in runs}) > 1:
         found.append("tool calls")
-    if len({frozenset(cited_ids(r["answer"])) for r in runs}) > 1:
-        found.append("cases cited")
+    if len({frozenset(shown_ids(r)) for r in runs}) > 1:
+        found.append("cases shown")
     if len({r["paused"] for r in runs}) > 1:
         found.append("approval pause")
     if any(r["error"] for r in runs):
@@ -156,7 +167,8 @@ def main():
         "# Demo reliability check",
         f"Run on {date.today()} with model `{MODEL}`: {len(QUESTIONS)} questions, {RUNS} runs each. "
         f"{calls} model calls, {tokens_in} input and {tokens_out} output tokens, about ${cost:.4f} at assumed prices.",
-        "Checks compare tool use, cited case ids, counts and the approval pause with the saved results. "
+        "Checks compare tool use, the case ids shown, counts and the approval pause with the saved results, "
+        "and fail an answer that repeats the table as a list. "
         "They do not check every claim or quote in an answer. Differences in wording are ignored.",
         "## Summary", "\n".join(summary),
     ]
@@ -166,7 +178,7 @@ def main():
             approval = f"\n**Approval:** paused, saved before approval: {run.get('saved_before_approval')}, saved after: {run.get('saved_after_approval')}" if run["paused"] else ""
             answer = run["error"] or run["answer"]
             quoted = "\n".join(f"> {line}" for line in answer.splitlines())
-            report.append(f"### Run {i}: {passed(n, run)}\n**Tools:** `{tool_text(run)}`{approval}\n\n{quoted}")
+            report.append(f"### Run {i}: {passed(n, run)}\n**Tools:** `{tool_text(run)}`\n**Cases in table:** {run['case_ids']}{approval}\n\n{quoted}")
     REPORT.write_text("\n\n".join(report) + "\n", encoding="utf-8")
 
     print("\n".join(summary))

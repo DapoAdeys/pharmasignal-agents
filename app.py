@@ -12,6 +12,9 @@ EXAMPLES = [
     "Find serious cases related to the heart.",
     "Record case 3458 as confirmed_serious.",
 ]
+# The words shown on the page. The saved data and the API keep the values on the left.
+LABELS = {"serious": "Serious", "unknown": "Outcome not stated", "not_serious": "Not serious",
+          "not_applicable": "No adverse event"}
 
 
 def call_api(method, path, **kwargs):
@@ -36,31 +39,63 @@ def add_reply(data, error):
         st.session_state.pending = data["pending"]["action_requests"]
     else:
         st.session_state.pending = None
-        st.session_state.messages.append(("assistant", data["answer"], data["tools"]))
+        st.session_state.messages.append(("assistant", data["answer"], data["tools"], data["case_ids"]))
 
 
-def show_cases(text):
-    """Show a short table of the cases an answer mentions, so they can be compared at a glance."""
-    ids = list(dict.fromkeys(re.findall(r"\b[Cc]ases? (?:id )?(\d+)", text)))[:10]
-    rows = []
-    for case_id in ids:
+def label(seriousness):
+    return LABELS.get(seriousness, seriousness)
+
+
+def short_note(case):
+    """Shorten the caveat to the other rating and the reason for it."""
+    found = re.match(r"The two ratings differ: (\w+) vs (\w+)\.\s*", case["caveat"])
+    if not found:
+        return case["caveat"]
+    other = next(rating for rating in found.groups() if rating != case["seriousness"])
+    return f"Other rating: {label(other).lower()}. {case['caveat'][found.end():]}".strip()
+
+
+def cell(value):
+    return " ".join(str(value).split()).replace("|", "/") or "—"
+
+
+def case_table(cases):
+    """Draw one table. The Review column appears only once a case has a decision."""
+    reviewed = any(case["review_decision"] for _, case in cases)
+    headers = ["Case", "Drugs", "Harmful effects", *(["Review"] if reviewed else []), "Evidence quote", "Note"]
+    lines = ["| " + " | ".join(headers) + " |", "|" + "---|" * len(headers)]
+    for case_id, case in cases:
+        review = [case["review_decision"] or "not reviewed"] if reviewed else []
+        cells = [case_id, ", ".join(case["drug_names"]), ", ".join(case["harmful_effects"]),
+                 *review, case["evidence_quote"], short_note(case)]
+        lines.append("| " + " | ".join(cell(value) for value in cells) + " |")
+    if not reviewed:
+        st.caption("None reviewed yet.")
+    st.markdown("\n".join(lines))
+
+
+def show_cases(ids):
+    """Show the cases the agent's tools found, one table for each seriousness level."""
+    groups = {level: [] for level in LABELS}
+    for case_id in ids[:10]:
         case, error = call_api("GET", f"/cases/{case_id}")
         if not error:
-            cells = [case_id, ", ".join(case["drug_names"]), ", ".join(case["harmful_effects"]),
-                     case["seriousness"], case["review_decision"] or "not reviewed"]
-            rows.append("| " + " | ".join(str(cell).replace("|", "/") for cell in cells) + " |")
-    if rows:
-        st.markdown("\n".join(["| Case | Drugs | Harmful effects | Seriousness | Review |", "|---|---|---|---|---|", *rows]))
+            groups.setdefault(case["seriousness"], []).append((case_id, case))
+    for level, cases in groups.items():
+        if cases:
+            st.markdown(f"**{label(level)}** ({len(cases)} shown)")
+            case_table(cases)
+    if len(ids) > 10:
+        st.caption(f"Showing 10 of {len(ids)} cases.")
 
 
-def show_message(role, text, tools):
+def show_message(role, text, tools, case_ids=()):
     with st.chat_message(role):
         if tools:
             calls = [f"`{tool['name']}({', '.join(f'{key}={value!r}' for key, value in tool['args'].items())})`" for tool in tools]
             st.caption("Tools used: " + " ".join(calls))
         st.markdown(text)
-        if role == "assistant":
-            show_cases(text)
+        show_cases(case_ids)
 
 
 def new_conversation():
@@ -97,9 +132,9 @@ with st.sidebar:
         st.warning(error)
     else:
         st.write(case["text"])
-        st.markdown(f"**Seriousness:** {case['seriousness']}")
+        st.markdown(f"**Seriousness:** {label(case['seriousness'])}")
         if case["caveat"]:
-            st.info(case["caveat"])
+            st.info(short_note(case))
         st.markdown(f"**Drugs:** {', '.join(case['drug_names']) or 'none'}")
         st.markdown(f"**Harmful effects:** {', '.join(case['harmful_effects']) or 'none'}")
         st.markdown(f"**Evidence:** {case['evidence_quote']}")

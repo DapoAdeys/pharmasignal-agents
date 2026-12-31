@@ -1,3 +1,4 @@
+import json
 from typing import Literal
 from uuid import uuid4
 
@@ -7,7 +8,7 @@ from pydantic import BaseModel, Field
 
 from triage.agent.tools import (MAX_CASES, OrganSystem, case_summary, eval_results,
                                 get_sentence, list_priority_cases, search_drug_effects)
-from triage.core.tracing import traced
+from triage.core.tracing import flush_traces, traced
 
 app = FastAPI(title="PharmaSignal")
 
@@ -33,11 +34,30 @@ def tools_used(messages):
         calls = [{"name": call["name"], "args": call["args"]} for call in getattr(message, "tool_calls", [])] + calls
     return calls
 
+CASE_TOOLS = {"get_sentence", "search_drug_effects", "list_priority_cases"}
+
+def case_ids(messages):
+    """Return the ids of the cases the tools found since the latest question."""
+    ids = []
+    for message in reversed(messages):
+        kind = getattr(message, "type", None)
+        if kind == "human":
+            break
+        if kind != "tool" or message.name not in CASE_TOOLS:
+            continue
+        try:
+            found = json.loads(message.content)
+        except ValueError:  # a plain sentence, such as "No matching case found"
+            continue
+        records = found if isinstance(found, list) else [found]
+        ids = [record["id"] for record in records if "id" in record and "error" not in record] + ids
+    return list(dict.fromkeys(ids))
+
 def reply(result, thread_id):
     if result.get("__interrupt__"):
         return {"status": "needs_approval", "thread_id": thread_id, "pending": result["__interrupt__"][0].value}
     return {"status": "answered", "thread_id": thread_id, "answer": result["messages"][-1].text,
-            "tools": tools_used(result["messages"])}
+            "tools": tools_used(result["messages"]), "case_ids": case_ids(result["messages"])}
 
 @app.get("/cases/{case_id}")
 def read_case(case_id: int):
@@ -63,7 +83,10 @@ def read_summary():
 @app.post("/ask")
 def ask(body: Question):
     config = traced({"configurable": {"thread_id": body.thread_id}})
-    result = get_agent().invoke({"messages": [{"role": "user", "content": body.question}]}, config=config)
+    try:
+        result = get_agent().invoke({"messages": [{"role": "user", "content": body.question}]}, config=config)
+    finally:
+        flush_traces()
     return reply(result, body.thread_id)
 
 @app.post("/resume")
@@ -78,5 +101,8 @@ def resume(body: Decision):
         decision["message"] = body.message
     # The agent can pause on several saves at once and needs one decision for each
     pending = sum(len(interrupt.value["action_requests"]) for interrupt in state.interrupts)
-    result = agent.invoke(Command(resume={"decisions": [decision] * pending}), config=config)
+    try:
+        result = agent.invoke(Command(resume={"decisions": [decision] * pending}), config=config)
+    finally:
+        flush_traces()
     return reply(result, body.thread_id)

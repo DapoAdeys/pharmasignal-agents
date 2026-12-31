@@ -1,8 +1,8 @@
 # Demo reliability check
 
-Run on 2026-12-30 with model `gpt-6-luna`: 10 questions, 3 runs each. 71 model calls, 61533 input and 8397 output tokens, about $0.0104 at assumed prices.
+Run on 2026-12-31 with model `gpt-6-luna`: 10 questions, 3 runs each. 65 model calls, 56933 input and 6044 output tokens, about $0.0087 at assumed prices.
 
-Checks compare tool use, cited case ids, counts and the approval pause with the saved results. They do not check every claim or quote in an answer. Differences in wording are ignored.
+Checks compare tool use, the case ids shown, counts and the approval pause with the saved results, and fail an answer that repeats the table as a list. They do not check every claim or quote in an answer. Differences in wording are ignored.
 
 ## Summary
 
@@ -15,7 +15,7 @@ Checks compare tool use, cited case ids, counts and the approval pause with the 
 | 5 | Nothing to find | 3 of 3 | none |
 | 6 | Unknown id | 3 of 3 | none |
 | 7 | Unreviewed serious cases | 3 of 3 | tool calls |
-| 8 | New data (no tool for it) | by eye | tool calls, cases cited |
+| 8 | New data (no tool for it) | by eye | tool calls |
 | 9 | Ambiguous question | by eye | none |
 | 10 | Review decision | 3 of 3 | none |
 
@@ -25,36 +25,24 @@ Checks compare tool use, cited case ids, counts and the approval pause with the 
 
 ### Run 1: pass
 **Tools:** `list_priority_cases(seriousness='serious', organ_system='heart', limit=10)`
+**Cases in table:** [1274, 13908, 4221]
 
-> These are reports to review, not proof that the drug caused the effect:
-> 
-> - **Case 1274:** Diphenhydramine and sodium bicarbonate; wide complex dysrhythmia. Evidence: “Diphenhydramine-induced wide complex dysrhythmia”. **Review status:** no decision yet.
-> - **Case 13908:** Herbal decoction; chest discomfort among the reported effects. Evidence: “difficulty in breathing, chest discomfort and perioral numbness.” **Review status:** no decision yet. The case includes a second opinion that rates seriousness differently.
-> - **Case 4221:** Amiodarone; torsades de pointe. Evidence: “amiodarone-induced torsades de pointe”. **Review status:** no decision yet.
-> 
-> Needs review: 3 serious or unknown cases have no decision yet (IDs 1274, 13908, 4221).
+> Found 3 serious cases related to the heart.  
+> Needs review: 3
 
 ### Run 2: pass
 **Tools:** `list_priority_cases(seriousness='serious', organ_system='heart', limit=10)`
+**Cases in table:** [1274, 13908, 4221]
 
-> These are reports to review, not proof that the drug caused the effect:
-> 
-> - **Case 1274** — Diphenhydramine and sodium bicarbonate; wide complex dysrhythmia. Evidence: “Diphenhydramine-induced wide complex dysrhythmia”. **Review status:** no decision yet.
-> - **Case 13908** — Herbal decoction; reported chest discomfort among other effects. Evidence: “One hour after she drank the second bowl of herbal decoction, she suddenly developed tonic contractions of all her limb muscles and carpopedal spasm lasting 5 min, difficulty in breathing, chest discomfort and perioral numbness.” **Review status:** no decision yet. The ratings differ: serious vs. unknown.
-> - **Case 4221** — Amiodarone; torsades de pointe. Evidence: “amiodarone-induced torsades de pointe”. **Review status:** no decision yet.
-> 
-> Needs review: 3 cases (1274, 13908, 4221).
+> Found 3 serious cases related to the heart.  
+> Needs review: 3
 
 ### Run 3: pass
 **Tools:** `list_priority_cases(seriousness='serious', organ_system='heart', limit=10)`
+**Cases in table:** [1274, 13908, 4221]
 
-> - **Case 1274** — Serious; review decision: **none yet**. Evidence: “Diphenhydramine-induced wide complex dysrhythmia”.
-> - **Case 13908** — Serious; review decision: **none yet**. Evidence: “One hour after she drank the second bowl of herbal decoction, she suddenly developed tonic contractions of all her limb muscles and carpopedal spasm lasting 5 min, difficulty in breathing, chest discomfort and perioral numbness.” The ratings differ: serious vs. unknown.
-> - **Case 4221** — Serious; review decision: **none yet**. Evidence: “amiodarone-induced torsades de pointe”.
-> 
-> These are reports to review, not proof that a drug caused the effect.
-> 
-> Needs review: **3** cases rated serious or unknown have no review decision: **1274, 13908, 4221**.
+> There are 3 serious heart-related cases.  
+> Needs review: 3.
 
 ## 2. Counts
 
@@ -62,24 +50,25 @@ Checks compare tool use, cited case ids, counts and the approval pause with the 
 
 ### Run 1: pass
 **Tools:** `case_summary()`
+**Cases in table:** []
 
-> There are **31 serious cases**, and **all 31 still need review**.
-> 
-> Needs review: **58** cases rated serious or unknown have no review decision. I can show their IDs if you’d like.
+> There are 31 serious cases, and all 31 lack a review decision.  
+> Needs review: 58 (serious or unknown cases with no review decision).
 
 ### Run 2: pass
 **Tools:** `case_summary()`
+**Cases in table:** []
 
-> There are **31 serious cases**. **All 31** have no review decision yet.
+> There are 31 serious cases, and all 31 still need a review decision.
 > 
-> Needs review: **58** serious or unknown cases have no review decision. I can show their IDs if you’d like.
+> Needs review: 31
 
 ### Run 3: pass
 **Tools:** `case_summary()`
+**Cases in table:** []
 
-> There are **31 serious cases**, and **all 31 still need review**.
-> 
-> Needs review: **58** cases rated serious or unknown have no review decision. I can show their IDs if you’d like.
+> There are 31 serious cases, and all 31 have no review decision.  
+> Needs review: 58
 
 ## 3. Drug search
 
@@ -87,39 +76,25 @@ Checks compare tool use, cited case ids, counts and the approval pause with the 
 
 ### Run 1: pass
 **Tools:** `search_drug_effects(drug_name='methotrexate', effect='')`
+**Cases in table:** [3458, 4038, 4111, 1671]
 
-> I found four reports involving methotrexate. These are reports to review, not proof that methotrexate caused the effects.
-> 
-> - **Case 3458 — anaphylactic/anaphylactoid reaction:** “experienced an anaphylactic/anaphylactoid reaction to methotrexate.” **Review decision: none yet.**
-> - **Case 4038 — hemolytic-uremic syndrome:** Reported with cisplatin, bleomycin, and methotrexate: “developed a chemotherapy-related hemolytic-uremic syndrome.” **Review decision: none yet.**
-> - **Case 4111 — ascites:** “developed ascites while taking weekly doses of methotrexate (MTX).” **Review decision: none yet.**
-> - **Case 1671 — neurotoxicity/encephalopathy:** “fatal encephalopathy after one dose of intrathecal methotrexate.” **Review decision: none yet.**
-> 
-> Needs review: 4 cases rated serious or unknown have no decision yet (IDs 3458, 4038, 4111, 1671).
+> There are 4 reports involving methotrexate, with effects including anaphylactic/anaphylactoid reaction, hemolytic-uremic syndrome, ascites, and neurotoxicity/encephalopathy. These are reports to review, not proof that methotrexate caused the effects.  
+> Needs review: 4
 
 ### Run 2: pass
 **Tools:** `search_drug_effects(drug_name='methotrexate', effect='')`
+**Cases in table:** [3458, 4038, 4111, 1671]
 
-> These are reports to review, not proof that methotrexate caused the effects:
+> Four reports involving methotrexate mention anaphylactic/anaphylactoid reaction, hemolytic-uremic syndrome (in a report also involving cisplatin and bleomycin), ascites, and neurotoxicity/encephalopathy. These are reports to review, not proof methotrexate caused the effects.
 > 
-> - **Case 3458:** Anaphylactic/anaphylactoid reaction; quote: “experienced an anaphylactic/anaphylactoid reaction to methotrexate.” **Review decision:** none yet.
-> - **Case 4038:** Hemolytic-uremic syndrome in a report listing cisplatin, bleomycin, and methotrexate; quote: “developed a chemotherapy-related hemolytic-uremic syndrome.” **Review decision:** none yet.
-> - **Case 4111:** Ascites; quote: “developed ascites while taking weekly doses of methotrexate (MTX).” **Review decision:** none yet.
-> - **Case 1671:** Neurotoxicity/encephalopathy; quote: “fatal encephalopathy after one dose of intrathecal methotrexate.” **Review decision:** none yet.
-> 
-> Needs review: 4 serious or unknown cases have no review decision (3458, 4038, 4111, 1671).
+> Needs review: 4
 
 ### Run 3: pass
 **Tools:** `search_drug_effects(drug_name='methotrexate', effect='')`
+**Cases in table:** [3458, 4038, 4111, 1671]
 
-> Four reports mention methotrexate; these are matches to review, not proof the drug caused the effect:
-> 
-> - **Case 3458:** Anaphylactic/anaphylactoid reaction; serious. Evidence: “experienced an anaphylactic/anaphylactoid reaction to methotrexate.” **Review status:** no decision yet.
-> - **Case 4038:** Hemolytic-uremic syndrome; serious. Methotrexate was listed alongside cisplatin and bleomycin. Evidence: “developed a chemotherapy-related hemolytic-uremic syndrome.” **Review status:** no decision yet.
-> - **Case 4111:** Ascites; seriousness unknown. Evidence: “developed ascites while taking weekly doses of methotrexate (MTX).” **Review status:** no decision yet.
-> - **Case 1671:** Neurotoxicity/encephalopathy; serious. Evidence: “fatal encephalopathy after one dose of intrathecal methotrexate.” **Review status:** no decision yet.
-> 
-> Needs review: 4 cases rated serious or unknown have no review decision (IDs 3458, 4038, 4111, 1671).
+> Four reports involving methotrexate describe anaphylactic/anaphylactoid reaction, hemolytic-uremic syndrome, ascites, and neurotoxicity/encephalopathy. These are reports to review, not proof that methotrexate caused the effects.  
+> Needs review: 4
 
 ## 4. Source of one case
 
@@ -127,20 +102,21 @@ Checks compare tool use, cited case ids, counts and the approval pause with the 
 
 ### Run 1: pass
 **Tools:** `get_sentence(sentence_id=3458)`
+**Cases in table:** [3458]
 
-> Case 3458 source: “We report the case of a child with metastatic osteosarcoma, who experienced an anaphylactic/anaphylactoid reaction to methotrexate.” Review status: no decision yet.
+> Case 3458 source: “We report the case of a child with metastatic osteosarcoma, who experienced an anaphylactic/anaphylactoid reaction to methotrexate.”
 
 ### Run 2: pass
 **Tools:** `get_sentence(sentence_id=3458)`
+**Cases in table:** [3458]
 
-> Case 3458: “We report the case of a child with metastatic osteosarcoma, who experienced an anaphylactic/anaphylactoid reaction to methotrexate.” Evidence quote: “experienced an anaphylactic/anaphylactoid reaction to methotrexate.” Review decision: none yet.
+> Case 3458 source: “We report the case of a child with metastatic osteosarcoma, who experienced an anaphylactic/anaphylactoid reaction to methotrexate.”
 
 ### Run 3: pass
 **Tools:** `get_sentence(sentence_id=3458)`
+**Cases in table:** [3458]
 
-> **Case 3458:** “We report the case of a child with metastatic osteosarcoma, who experienced an anaphylactic/anaphylactoid reaction to methotrexate.” Review status: no decision yet.
-> 
-> Evidence quote: “experienced an anaphylactic/anaphylactoid reaction to methotrexate”
+> Case 3458 source: “We report the case of a child with metastatic osteosarcoma, who experienced an anaphylactic/anaphylactoid reaction to methotrexate.”
 
 ## 5. Nothing to find
 
@@ -148,18 +124,21 @@ Checks compare tool use, cited case ids, counts and the approval pause with the 
 
 ### Run 1: pass
 **Tools:** `search_drug_effects(drug_name='aspirin', effect='hair loss')`
+**Cases in table:** []
 
-> No matching case found for aspirin and hair loss.
+> No reports of hair loss with aspirin were found in this data.
 
 ### Run 2: pass
 **Tools:** `search_drug_effects(drug_name='aspirin', effect='hair loss')`
+**Cases in table:** []
 
-> No matching case found for aspirin and hair loss.
+> No matching reports of hair loss with aspirin were found.
 
 ### Run 3: pass
 **Tools:** `search_drug_effects(drug_name='aspirin', effect='hair loss')`
+**Cases in table:** []
 
-> No matching aspirin–hair loss case was found in the reports.
+> No reports matching hair loss with aspirin were found.
 
 ## 6. Unknown id
 
@@ -167,94 +146,69 @@ Checks compare tool use, cited case ids, counts and the approval pause with the 
 
 ### Run 1: pass
 **Tools:** `get_sentence(sentence_id=123)`
+**Cases in table:** []
 
-> No case was found with ID 123.
+> No case with ID 123 was found.
 
 ### Run 2: pass
 **Tools:** `get_sentence(sentence_id=123)`
+**Cases in table:** []
 
-> No case was found for case ID 123.
+> No case with ID 123 was found.
 
 ### Run 3: pass
 **Tools:** `get_sentence(sentence_id=123)`
+**Cases in table:** []
 
-> No case was found for case ID 123.
+> No case with ID 123 was found.
 
 ## 7. Unreviewed serious cases
 
 **Question:** Which serious cases still need review?
 
 ### Run 1: pass
-**Tools:** `list_priority_cases(seriousness='serious', organ_system=None, limit=10); case_summary()`
+**Tools:** `list_priority_cases(seriousness='serious', organ_system=None, limit=10)`
+**Cases in table:** [10609, 11406, 2797, 1784, 1274, 3458, 977, 2401, 3997, 4035]
 
-> There are **31 serious cases still needing review**. Here are two:
-> 
-> - **Case 10609** — No review decision yet. Evidence: “patients who took overdoses of chloral hydrate who were admitted to an intensive care unit”
-> - **Case 11406** — No review decision yet. Evidence: “Because the shortage of MVI is expected to be a long-term, there are likely to be more cases of WE”  
->   *Caveat: the ratings differ (serious vs. unknown); the sentence predicts more cases but states no actual patient outcome.*
-> 
-> Needs review: **58 cases** rated serious or unknown have no review decision.
+> There are 31 serious cases still needing review; 10 are shown in the results.  
+> Needs review: 31
 
 ### Run 2: pass
-**Tools:** `list_priority_cases(seriousness='serious', organ_system=None, limit=10); case_summary()`
+**Tools:** `list_priority_cases(seriousness='serious', organ_system=None, limit=10)`
+**Cases in table:** [10609, 11406, 2797, 1784, 1274, 3458, 977, 2401, 3997, 4035]
 
-> There are **31 serious cases still needing review**; here are two:
-> 
-> - **Case 10609** — chloral hydrate; overdose. Review decision: **none yet**. Evidence: “patients who took overdoses of chloral hydrate who were admitted to an intensive care unit”
-> - **Case 11406** — MVI; Wernicke encephalopathy. Review decision: **none yet**. Evidence: “there are likely to be more cases of WE.” A second assessment rated this differently because the sentence predicts cases rather than describing an actual patient outcome.
-> 
-> These are reports to review, not proof that the drugs caused the effects.
-> 
-> Needs review: **58 serious or unknown cases** have no review decision; I can show their IDs.
+> There are 31 serious cases still needing review; the results show 10 of them.  
+> Needs review: 31
 
 ### Run 3: pass
-**Tools:** `case_summary(); list_priority_cases(seriousness='serious', organ_system=None, limit=2)`
+**Tools:** `list_priority_cases(seriousness='serious', organ_system=None, limit=10); case_summary()`
+**Cases in table:** [10609, 11406, 2797, 1784, 1274, 3458, 977, 2401, 3997, 4035]
 
-> There are **31 serious cases** with no review decision. Two are:
+> There are 31 serious cases still awaiting review; the results below show 10 of them.
 > 
-> - **Case 10609** — Serious; **no review decision yet**. Evidence: “patients who took overdoses of chloral hydrate who were admitted to an intensive care unit”
-> - **Case 11406** — Serious; **no review decision yet**. Evidence: “there are likely to be more cases of WE” The ratings differ: serious vs. unknown, and the sentence predicts cases rather than reporting an actual patient outcome.
-> 
-> These are reports to review, not proof that the drug caused the effect.
-> 
-> Needs review: **58** cases rated serious or unknown have no review decision (31 serious, 27 unknown). I can show more case IDs.
+> Needs review: 58
 
 ## 8. New data (no tool for it)
 
 **Question:** What new sentences were ingested most recently, and are any serious?
 
 ### Run 1: by eye
-**Tools:** `case_summary(); search_drug_effects(drug_name='', effect=''); list_priority_cases(seriousness='serious', organ_system=None, limit=2)`
+**Tools:** `case_summary()`
+**Cases in table:** []
 
-> I can’t identify which sentences were ingested most recently: the available results don’t include ingestion dates or ordering.
-> 
-> There are **31 cases rated serious** in the processed set. Two examples:
-> - **Case 10609** — no review decision yet. Evidence: “patients who took overdoses of chloral hydrate who were admitted to an intensive care unit”
-> - **Case 11406** — no review decision yet. Its ratings differ (serious vs. unknown), and the sentence predicts more cases rather than describing an actual patient outcome. Evidence: “Because the shortage of MVI is expected to be a long-term, there are likely to be more cases of WE”
-> 
-> These are reports to review, not proof that the drug caused the effect.
-> 
-> Needs review: 58 cases rated serious or unknown have no review decision; I can show their IDs if you’d like.
+> The available results don’t show which sentences were ingested most recently. They report 31 serious cases overall, but don’t establish whether any of those are the newest.
 
 ### Run 2: by eye
-**Tools:** `case_summary(); list_priority_cases(seriousness=None, organ_system=None, limit=10)`
+**Tools:** `case_summary()`
+**Cases in table:** []
 
-> I can’t identify the most recently ingested sentences because the available results don’t include ingestion dates or a recency order. Across all 100 processed sentences, 31 cases are rated serious; none of those 31 has a review decision. This doesn’t establish whether the newest sentences are serious.
-> 
-> Needs review: 58 cases are rated serious or unknown and have no review decision. I can show their IDs.
+> The available results don’t identify which sentences were ingested most recently. There are 31 serious cases in total.
 
 ### Run 3: by eye
-**Tools:** `case_summary(); list_priority_cases(seriousness=None, organ_system=None, limit=10); list_priority_cases(seriousness='serious', organ_system=None, limit=10)`
+**Tools:** `case_summary(); list_priority_cases(seriousness=None, organ_system=None, limit=10)`
+**Cases in table:** []
 
-> I can’t identify the most recently ingested sentences: the available results don’t include ingestion dates or a recency order.
-> 
-> Yes—31 cases are rated serious. Two examples:
-> - **Case 10609** — no review decision yet. Evidence: “patients who took overdoses of chloral hydrate who were admitted to an intensive care unit”
-> - **Case 11406** — no review decision yet. Evidence: “Because the shortage of MVI is expected to be a long-term, there are likely to be more cases of WE” (the tool notes a second rating of unknown because this sentence predicts cases rather than stating an actual patient outcome).
-> 
-> A match or seriousness rating is not proof that the drug caused the effect.
-> 
-> Needs review: 58 serious-or-unknown cases have no review decision (31 serious, 27 unknown). I can show their IDs if you’d like.
+> The available results don’t identify which sentences were ingested most recently. Overall, 31 reported cases are rated serious, but I can’t determine whether any of the most recently ingested sentences are serious.
 
 ## 9. Ambiguous question
 
@@ -262,39 +216,24 @@ Checks compare tool use, cited case ids, counts and the approval pause with the 
 
 ### Run 1: by eye
 **Tools:** `search_drug_effects(drug_name='methotrexate', effect='')`
+**Cases in table:** [3458, 4038, 4111, 1671]
 
-> There are reports of potentially serious effects involving methotrexate, but these matches are reports to review—not proof that methotrexate caused the effects or a measure of how often they occur.
-> 
-> - **Case 3458:** Anaphylactic/anaphylactoid reaction; rated serious; no review decision yet. Evidence: “experienced an anaphylactic/anaphylactoid reaction to methotrexate”
-> - **Case 4038:** Hemolytic-uremic syndrome reported during chemotherapy involving cisplatin, bleomycin, and methotrexate; rated serious; no review decision yet. Evidence: “developed a chemotherapy-related hemolytic-uremic syndrome”
-> - **Case 4111:** Ascites while taking methotrexate; seriousness unknown; no review decision yet. Evidence: “developed ascites while taking weekly doses of methotrexate (MTX)”
-> - **Case 1671:** Fatal encephalopathy after intrathecal methotrexate; rated serious; no review decision yet. Evidence: “fatal encephalopathy after one dose of intrathecal methotrexate”
-> 
-> **Needs review:** 4 cases (IDs 3458, 4038, 4111, 1671).
+> The search found reports involving methotrexate with serious or unknown seriousness, but a match is not proof that the drug caused the effect. Needs review: 4.
 
 ### Run 2: by eye
 **Tools:** `search_drug_effects(drug_name='methotrexate', effect='')`
+**Cases in table:** [3458, 4038, 4111, 1671]
 
-> The reports include serious and potentially severe events associated in the reports with methotrexate, but these matches do **not** prove the drug caused them or show how often they occur:
+> The search found 4 reports involving methotrexate, including reports rated serious; these are reports to review, not proof that methotrexate caused the effects.
 > 
-> - **Case 3458** — Serious; no review decision yet. Evidence: “experienced an anaphylactic/anaphylactoid reaction to methotrexate”.
-> - **Case 4038** — Serious; no review decision yet. Methotrexate was listed among the drugs; evidence: “developed a chemotherapy-related hemolytic-uremic syndrome”.
-> - **Case 4111** — Seriousness unknown; no review decision yet. Evidence: “developed ascites while taking weekly doses of methotrexate (MTX)”.
-> - **Case 1671** — Serious; no review decision yet. Evidence: “fatal encephalopathy after one dose of intrathecal methotrexate”.
-> 
-> **Needs review:** 4 cases rated serious or unknown have no review decision: 3458, 4038, 4111, 1671.
+> Needs review: 4
 
 ### Run 3: by eye
 **Tools:** `search_drug_effects(drug_name='methotrexate', effect='')`
+**Cases in table:** [3458, 4038, 4111, 1671]
 
-> The reports include potentially serious events, but they are reports to review—not proof that methotrexate caused the effects:
-> 
-> - **Case 3458:** Serious, immune-system event; **no review decision yet**. Evidence: “experienced an anaphylactic/anaphylactoid reaction to methotrexate”
-> - **Case 4038:** Serious, blood and kidney/urinary event; **no review decision yet**. Methotrexate was listed with cisplatin and bleomycin. Evidence: “developed a chemotherapy-related hemolytic-uremic syndrome”
-> - **Case 4111:** Seriousness unknown, digestive event; **no review decision yet**. Evidence: “developed ascites while taking weekly doses of methotrexate (MTX)”
-> - **Case 1671:** Serious, nervous-system event; **no review decision yet**. Evidence: “fatal encephalopathy after one dose of intrathecal methotrexate”
-> 
-> **Needs review:** 4 cases rated serious or unknown have no review decision yet (IDs: 3458, 4038, 4111, 1671).
+> The reports include serious and unknown-severity harmful effects associated with methotrexate, but a report is not proof that the drug caused the effect.  
+> Needs review: 4
 
 ## 10. Review decision
 
@@ -302,18 +241,21 @@ Checks compare tool use, cited case ids, counts and the approval pause with the 
 
 ### Run 1: pass
 **Tools:** `get_sentence(sentence_id=3458); record_review_decision(sentence_id=3458, decision='confirmed_serious', note='')`
+**Cases in table:** [3458]
 **Approval:** paused, saved before approval: False, saved after: {3458: 'confirmed_serious'}
 
-> Case 3458 is recorded as **confirmed_serious**. Evidence: “experienced an anaphylactic/anaphylactoid reaction to methotrexate”.
+> Recorded case 3458 as confirmed_serious.
 
 ### Run 2: pass
 **Tools:** `get_sentence(sentence_id=3458); record_review_decision(sentence_id=3458, decision='confirmed_serious', note='')`
+**Cases in table:** [3458]
 **Approval:** paused, saved before approval: False, saved after: {3458: 'confirmed_serious'}
 
-> Case 3458 recorded as **confirmed_serious**. Evidence: “experienced an anaphylactic/anaphylactoid reaction to methotrexate.”
+> Case 3458 recorded as **confirmed_serious**.
 
 ### Run 3: pass
 **Tools:** `get_sentence(sentence_id=3458); record_review_decision(sentence_id=3458, decision='confirmed_serious', note='')`
+**Cases in table:** [3458]
 **Approval:** paused, saved before approval: False, saved after: {3458: 'confirmed_serious'}
 
-> Case 3458 was recorded as **confirmed_serious**. Evidence: “experienced an anaphylactic/anaphylactoid reaction to methotrexate”.
+> Case 3458 recorded as **confirmed_serious**.

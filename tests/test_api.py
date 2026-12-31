@@ -99,6 +99,16 @@ def test_tools_used_lists_only_calls_since_the_latest_question():
     history = [message("human"), message("ai", "old_tool"), message("human"), message("ai", "first"), message("tool"), message("ai", "second")]
     assert [call["name"] for call in api.tools_used(history)] == ["first", "second"]
 
+def test_case_ids_come_from_the_latest_tool_results():
+    def message(kind, content="", name=None):
+        return type("Message", (), {"type": kind, "content": content, "name": name})()
+
+    history = [message("human"), message("tool", '[{"id": 9}]', "list_priority_cases"), message("human"),
+               message("tool", '[{"id": 1}, {"id": 2}, {"note": "more"}]', "list_priority_cases"),
+               message("tool", '{"id": 1}', "get_sentence"), message("tool", '{"id": 3, "error": "none"}', "get_sentence"),
+               message("tool", "No matching case found in this data.", "search_drug_effects")]
+    assert api.case_ids(history) == [1, 2]
+
 def test_read_case_shows_when_ratings_differ():
     assert client.get("/cases/11406").json()["caveat"].startswith("The two ratings differ")
 
