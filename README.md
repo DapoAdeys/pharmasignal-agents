@@ -127,5 +127,5 @@ http://127.0.0.1:8000/docs lists each route and lets you try it.
 The `Dockerfile` and `deploy/start.sh` run the page and the API in one container on Cloud Run; only the page is public. There is no login, so anyone with the link can use the model key and approve reviews, and saved reviews are lost when the container restarts. It is a demo setup, not a production one.
 
 ## Processing new sentences
-`run_pipeline(texts)` in `src/triage/pipeline.py` takes new sentences through every step: drop blanks, skip sentences already processed, read, judge, save. New cases go to `outputs/pipeline/`, so the published results above never change. It calls paid models, so it is run by hand and has no API route. It has been tested with fake models only.
+`run_pipeline(texts)` in `src/triage/pipeline.py` takes new sentences through every step: drop blanks, skip sentences already processed, read, judge, save. New cases go to `outputs/pipeline/`, so the published results above never change. It calls paid models, so it is run by hand and has no API route. It has been tested with fake models only. The agent and page do not read these new cases yet: they work on the fixed, evaluated sample.
 
